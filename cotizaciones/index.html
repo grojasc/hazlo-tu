@@ -71,6 +71,8 @@ h2 small{font-weight:600;color:var(--mut);font-size:15px}
 .tot .d{font-size:14px;font-weight:700;margin-top:2px}
 .tot.win .d{color:var(--win)}
 .tot .c{font-size:12px;color:var(--mut);margin-top:4px}
+.cantde{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;font-size:14px;font-weight:700}
+.cantde select{width:auto;min-width:200px}
 .explica{margin-top:10px;font-size:14px;color:var(--mut);max-width:820px}
 .explica b{color:var(--ink)}
 .ojo{margin-top:8px;font-size:14px;background:var(--mdbg);color:var(--ink);border-radius:10px;padding:8px 12px;max-width:820px}
@@ -174,6 +176,7 @@ footer a{color:var(--teal2);font-weight:700}
     <div class="avisos" id="avisos"></div>
 
     <h2>Total por proveedor <small id="totSub"></small></h2>
+    <label class="cantde">Comparar con la cantidad de: <select id="cantDe"></select></label>
     <div class="totales" id="totales"></div>
     <p class="explica" id="totExplica"></p>
     <div id="totOjo"></div>
@@ -207,7 +210,7 @@ footer a{color:var(--teal2);font-weight:700}
     <ul>
       <li>El más bajo se calcula solo entre precios comparables: misma moneda, misma unidad y misma base (neto o con IVA). Lo que no se compara, lo digo en la fila.</li>
       <li>Si un archivo dice «c/IVA» o «IVA incluido» y otro dice «neto», paso a neto los primeros dividiendo por 1,19 (IVA de Chile). Lo puedes apagar.</li>
-      <li>El total de cada proveedor suma solo los ítems que cotizaron todos, con precio. Si falta el total de una línea, uso cantidad × precio.</li>
+      <li>El total de cada proveedor suma solo los ítems que cotizaron todos, con precio. En cada ítem multiplico el precio unitario de cada uno por la <b>misma cantidad</b>: la que más se repite entre las cotizaciones (si hay empate, la mayor), o la del proveedor que elijas en «Comparar con la cantidad de». Si uno cotiza por caja de 12 y otro por unidad, paso la caja a precio por unidad; si las unidades no se pueden igualar (caja contra kilo), el ítem queda fuera del total.</li>
       <li>No convierto monedas, no leo PDF y no considero descuentos, despacho, plazos ni condiciones de pago.</li>
     </ul>
   </details>
@@ -228,6 +231,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const MAX = 3;
 let archivos = [];   // { archivo, nombre, filas, hojas, hoja, opciones, cot }
 let aNeto = true;
+let cantidadDe = null;   // null = la más repetida; si no, el n.º del proveedor
 let esDemo = false;
 
 // ------------------------------------------------------------------ lectura de archivos
@@ -371,7 +375,8 @@ const ETIQUETA = C.ETIQUETA_ALERTA;
 
 function pintarResultado() {
   const cots = archivos.map(a => a.cot);
-  const res = C.comparar(cots, { aNeto });
+  if (cantidadDe !== null && cantidadDe >= cots.length) cantidadDe = null;
+  const res = C.comparar(cots, { aNeto, cantidadDe });
   window.__resultado = res;
 
   // avisos generales
@@ -382,20 +387,17 @@ function pintarResultado() {
 
   // totales
   $('#totSub').textContent = `· ${plural(res.comunes, 'ítem que cotizaron', 'ítems que cotizaron')} todos`;
+  $('#cantDe').innerHTML = `<option value="">la más repetida</option>${res.nombres.map((n, p) => `<option value="${p}"${cantidadDe === p ? ' selected' : ''}>${esc(n)}</option>`).join('')}`;
   $('#totales').innerHTML = res.totales.map((t, p) => `<div class="tot${t.masBajo ? ' win' : ''}">
       <div class="n">${esc(t.nombre)}</div>
       <div class="v">${res.comunes ? fmtM(t.total, cots[p]) : '—'}</div>
       <div class="d">${t.masBajo ? 'El más bajo' : t.diferencia !== null ? C.formatoPorcentaje(t.diferencia) + ' sobre el más bajo' : res.totalComparable ? '' : 'No comparado'}</div>
       ${t.convertido ? '<div class="c">Neto calculado (venía con IVA)</div>' : t.base === 'neto' ? '<div class="c">Neto</div>' : !t.base ? '<div class="c">No dice si es neto</div>' : '<div class="c">Con IVA</div>'}
+      ${res.comunes && t.totalCotizado !== null && Math.abs(t.totalCotizado - t.total) > 0.5 ? `<div class="c">Con sus propias cantidades: ${fmtM(t.totalCotizado, cots[p])}</div>` : ''}
     </div>`).join('');
-  const fuera = res.excluidas.map(f => {
-    const presentes = f.celdas.filter(Boolean).length;
-    const motivo = presentes === 1 && res.nombres.length > 1 ? [`solo lo cotizó ${res.nombres[f.celdas.findIndex(Boolean)]}`]
-      : f.celdas.map((c, p) => !c ? `no está en ${res.nombres[p]}` : !c.valido ? `${res.nombres[p]} sin precio` : null).filter(Boolean);
-    return `«${esc(f.descripcion)}» (${esc(motivo.join(' y '))})`;
-  });
+  const fuera = res.excluidas.map(f => `«${esc(f.descripcion)}» (${esc(f.motivoTotal)})`);
   $('#totExplica').innerHTML = res.comunes
-    ? `Para que los totales comparen lo mismo, <b>sumo solo los ${plural(res.comunes, 'ítem', 'ítems')} que cotizaron todos con precio</b>. ${fuera.length ? `Dejé fuera: ${fuera.join('; ')}.` : 'No dejé nada fuera.'} Cada línea suma su total (o cantidad × precio si no trae total).`
+    ? `<b>Sumo solo los ${plural(res.comunes, 'ítem', 'ítems')} que cotizaron todos, con precio.</b> ${fuera.length ? `Dejé fuera: ${fuera.join('; ')}.` : 'No dejé nada fuera.'}<br>${esc(res.criterio)}`
     : 'No hay ítems que hayan cotizado todos con precio, así que no sumo totales.';
   $('#totOjo').innerHTML = res.avisosTotal.map(a => `<p class="ojo"><b>Ojo:</b> ${esc(a)}</p>`).join('');
 
@@ -413,6 +415,8 @@ function pintarResultado() {
   $('#tabla').innerHTML = enc + cuerpo;
   $('#res').classList.remove('hidden');
 }
+
+$('#cantDe').addEventListener('change', e => { cantidadDe = e.target.value === '' ? null : +e.target.value; pintarResultado(); });
 
 function mostrarError(m) { const e = $('#err'); e.textContent = m; e.classList.remove('hidden'); }
 function ocultarError() { $('#err').classList.add('hidden'); }

@@ -216,14 +216,77 @@ test('el calce por parecido nunca es silencioso', () => {
   assert.ok(fila(r, 'corchetera').alertas.some(a => a.tipo === 'revisar'));
 });
 
-test('totales: solo con los ítems que cotizaron todos', () => {
+test('totales: solo con los ítems que cotizaron todos, con la misma cantidad', () => {
   const r = C.comparar(ejemplo());
   assert.equal(r.comunes, 7);   // fuera: huincha (precio 0), silicona (falta en A), despacho (solo C)
   assert.deepEqual(r.excluidas.map(f => f.descripcion.split(' ')[0].toLowerCase()), ['huincha', 'silicona', 'despacho']);
-  assert.equal(r.totales[0].total, 69800 + 14950 + 28350 + 23760 + 25960 + 59900 + 20750);
-  assert.equal(r.totales[1].total, 67000 + 14940 + 29250 + 25200 + 23960 + 62900 + 19950);
-  assert.ok(Math.abs(r.totales[2].total - (79800 + 17400 + 32850 + 14280 + 29960 + 71900 + 23950) / 1.19) < 1e-6);
-  assert.ok(r.avisosTotal.some(a => /unidad o cantidad distinta/.test(a)));
+  assert.deepEqual(r.excluidas.map(f => f.motivoTotal), ['Proveedor B sin precio', 'no está en Proveedor A', 'solo lo cotizó Proveedor C']);
+  // precio unitario × cantidad de referencia; el lápiz de A (caja de 12) va por unidad: 2.990 ÷ 12 × 60
+  assert.ok(Math.abs(r.totales[0].total - (3490 * 20 + 2990 / 12 * 60 + 1890 * 15 + 990 * 24 + 6490 * 4 + 5990 * 10 + 4150 * 5)) < 1e-6);
+  assert.ok(Math.abs(r.totales[1].total - (3350 * 20 + 249 * 60 + 1950 * 15 + 1050 * 24 + 5990 * 4 + 6290 * 10 + 3990 * 5)) < 1e-6);
+  // C cotizó 12 rollos de cinta; se compara con 24, la cantidad más repetida
+  assert.ok(Math.abs(r.totales[2].total - (3990 * 20 + 290 * 60 + 2190 * 15 + 1190 * 24 + 7490 * 4 + 7190 * 10 + 4790 * 5) / 1.19) < 1e-6);
+  assert.equal(Math.round(r.totales[2].total), 239008);
+  assert.deepEqual(r.totales.map(t => t.masBajo), [false, false, true]);
+  assert.deepEqual(r.totales.map(t => t.diferencia === null ? null : Math.round(t.diferencia * 1000) / 10), [1.9, 1.8, 0]);
+  // lo que suma cada cotización con sus propias cantidades queda aparte
+  assert.equal(Math.round(r.totales[2].totalCotizado), 227008);
+  assert.equal(r.totales[0].totalCotizado, 243470);
+  assert.match(r.criterio, /misma cantidad para todos: la que más se repite/);
+  assert.match(r.criterio, /«Cinta de embalaje transparente 48 mm» \(comparo con 24\)/);
+});
+
+test('cantidad distinta: dice quién cotizó cuánto y con qué cantidad compara', () => {
+  const r = C.comparar(ejemplo());
+  const cinta = fila(r, 'cinta');
+  assert.equal(cinta.cantidadRef, 24);
+  const a = cinta.alertas.find(x => x.tipo === 'cantidad');
+  assert.equal(a.texto, 'Proveedor A cotizó 24, Proveedor B cotizó 24 y Proveedor C cotizó 12; comparo con 24 (la más repetida).');
+  // el lápiz: 5 cajas de 12 = 60 unidades, igual que los otros: sin aviso de cantidad
+  const lapiz = fila(r, 'lápiz');
+  assert.equal(lapiz.cantidadRef, 60);
+  assert.equal(lapiz.enUnidad, true);
+  assert.ok(!lapiz.alertas.some(x => x.tipo === 'cantidad'));
+});
+
+const cot = (nombre, filas) => C.leerCotizacion([['Descripción', 'Cantidad', 'Unidad', 'Precio'], ...filas], { nombre });
+
+test('cantidad de referencia: si hay empate, la mayor', () => {
+  const r = C.comparar([cot('A', [['Lápiz', '10', 'un', '300']]), cot('B', [['Lápiz', '20', 'un', '290']])]);
+  assert.equal(r.filas[0].cantidadRef, 20);
+  assert.equal(r.totales[0].total, 300 * 20);
+  assert.equal(r.totales[1].total, 290 * 20);
+  assert.match(r.filas[0].alertas.find(x => x.tipo === 'cantidad').texto, /comparo con 20 \(la más repetida\)/);
+});
+
+test('comparar con la cantidad de un proveedor elegido', () => {
+  const r = C.comparar(ejemplo(), { cantidadDe: 2 });
+  assert.equal(fila(r, 'cinta').cantidadRef, 12);
+  assert.match(fila(r, 'cinta').alertas.find(x => x.tipo === 'cantidad').texto, /comparo con 12 \(la de Proveedor C\)/);
+  assert.equal(r.totales[0].total, 243470 - 990 * 12);
+  assert.ok(Math.abs(r.totales[2].total - r.totales[2].totalCotizado) < 1e-6);   // C con sus propias cantidades
+  assert.match(r.criterio, /la que cotizó Proveedor C/);
+  // si el elegido no trae cantidad en un ítem, usa la más repetida y lo dice
+  const s = C.comparar([cot('A', [['Lápiz', '', 'un', '300']]), cot('B', [['Lápiz', '20', 'un', '290']]), cot('C', [['Lápiz', '10', 'un', '280']])], { cantidadDe: 0 });
+  assert.equal(s.filas[0].cantidadRef, 20);
+  assert.match(s.filas[0].alertas.find(x => x.tipo === 'cantidad').texto, /A no trae cantidad en este ítem/);
+});
+
+test('unidades que no se pueden igualar quedan fuera del total y se dice por qué', () => {
+  const r = C.comparar([cot('A', [['Cemento', '10', 'saco', '5990'], ['Lápiz', '5', 'un', '300']]),
+    cot('B', [['Cemento', '250', 'kg', '260'], ['Lápiz', '5', 'un', '290']])]);
+  assert.equal(r.comunes, 1);
+  assert.match(r.excluidas[0].motivoTotal, /unidades que no puedo igualar: A por saco y B por kg/);
+  assert.equal(r.totales[0].total, 1500);
+});
+
+test('sin cantidad en ninguna cotización: suma 1 y avisa', () => {
+  const a = C.leerCotizacion([['Descripción', 'Precio'], ['Lápiz', '300']], { nombre: 'A' });
+  const b = C.leerCotizacion([['Descripción', 'Precio'], ['Lápiz', '290']], { nombre: 'B' });
+  const r = C.comparar([a, b]);
+  assert.equal(r.filas[0].cantidadRef, null);
+  assert.equal(r.totales[0].total, 300);
+  assert.ok(r.avisosTotal.some(x => /no trae cantidad en ninguna cotización/.test(x)));
 });
 
 test('sin pasar a neto: no mezcla precios con IVA y netos', () => {
@@ -267,7 +330,8 @@ test('CSV de salida: punto y coma, coma decimal y una fila por ítem', () => {
   const csv = C.aCSV(r);
   assert.equal(csv[0], '﻿');
   const lineas = csv.slice(1).trim().split('\r\n');
-  assert.match(lineas[0], /^Ítem;Código;Proveedor A · precio unitario;/);
+  assert.match(lineas[0], /^Ítem;Código;Cantidad para el total;Proveedor A · precio unitario;/);
+  assert.ok(lineas.some(l => /^Cinta de embalaje transparente 48 mm;OF-04;24;/.test(l)));
   assert.equal(lineas.length >= 1 + r.filas.length + 2, true);
   assert.match(csv, /3352,94/);   // 3.990 ÷ 1,19 con coma decimal
 });

@@ -397,10 +397,13 @@
 
   /**
    * Compara las cotizaciones (ya leídas con leerCotizacion y con .nombre).
-   * opciones: { aNeto: true (pasa a neto los precios con IVA: ÷ 1,19), iva: 0.19, umbral }
+   * opciones: { aNeto: true (pasa a neto los precios con IVA: ÷ 1,19), iva: 0.19, umbral,
+   *             cantidadDe: null (la cantidad más repetida de cada ítem; empate: la mayor) o el n.º del proveedor (0, 1, 2) }
    */
   function comparar(cotizaciones, opciones = {}) {
     const aNeto = opciones.aNeto !== false;
+    const cantidadDe = Number.isInteger(opciones.cantidadDe) && opciones.cantidadDe >= 0 && opciones.cantidadDe < cotizaciones.length
+      ? opciones.cantidadDe : null;
     const iva = opciones.iva ?? IVA_CHILE;
     const factorIva = 1 + iva;
     const nombres = cotizaciones.map((c, i) => c.nombre || `Proveedor ${String.fromCharCode(65 + i)}`);
@@ -499,12 +502,40 @@
         alerta('unidad', 'alta', t, fuera);
       }
 
-      // cantidades
-      if (!unidadDistinta) {
-        const conCant = presentes.filter(p => celdas[p].cantidad !== null);
-        if (new Set(conCant.map(p => celdas[p].cantidad)).size > 1) {
-          alerta('cantidad', 'media', `${conCant.map(p => `${nombres[p]} ${formatoCantidad(celdas[p].cantidad)}`).join(', ')}. El precio unitario se puede comparar; el total de la línea, no.`, conCant);
+      // unidad común para el total: la misma en todos, o envases «caja de 12» que se pasan a unidad
+      const clavesFila = new Set(presentes.map(p => celdas[p].unidadClave).filter(Boolean));
+      let factores = null;
+      if (clavesFila.size <= 1) factores = celdas.map(c => c ? 1 : null);
+      else if (presentes.every(p => celdas[p].factorEnvase >= 1)) factores = celdas.map(c => c ? c.factorEnvase : null);
+      const enUnidad = factores && clavesFila.size > 1;   // se pasó todo a precio por unidad
+
+      // cantidad con que se compara: la de un proveedor elegido, o la más repetida (empate: la mayor)
+      let cantidadRef = null, origenCantidad = null;
+      const cants = factores ? presentes.filter(p => celdas[p].cantidad !== null)
+        .map(p => ({ p, q: Math.round(celdas[p].cantidad * factores[p] * 1e6) / 1e6 })) : [];
+      if (cants.length) {
+        const elegida = Number.isInteger(cantidadDe) ? cants.find(x => x.p === cantidadDe) : null;
+        if (elegida) { cantidadRef = elegida.q; origenCantidad = 'proveedor'; }
+        else {
+          const veces = new Map();
+          cants.forEach(x => veces.set(x.q, (veces.get(x.q) || 0) + 1));
+          cantidadRef = [...veces.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+          origenCantidad = Number.isInteger(cantidadDe) ? 'sinCantidadElegida' : 'repetida';
         }
+      }
+      const unidadRef = enUnidad ? 'unidad' : (presentes.map(p => celdas[p].unidad).find(Boolean) || '');
+      celdas.forEach((c, p) => { if (c) c.factorTotal = factores ? factores[p] : null; });
+
+      // cantidades distintas: se dice quién cotizó cuánto y con qué cantidad se compara
+      if (new Set(cants.map(x => x.q)).size > 1) {
+        const quien = cants.map(x => {
+          const c = celdas[x.p];
+          const conv = factores[x.p] !== 1 ? `${formatoCantidad(c.cantidad)} ${c.unidad} (${formatoCantidad(x.q)} unidades)` : formatoCantidad(x.q);
+          return `${nombres[x.p]} cotizó ${conv}`;
+        });
+        const de = origenCantidad === 'proveedor' ? `la de ${nombres[cantidadDe]}` : 'la más repetida';
+        const nota = origenCantidad === 'sinCantidadElegida' ? ` (${nombres[cantidadDe]} no trae cantidad en este ítem)` : '';
+        alerta('cantidad', 'media', `${lista(quien)}; comparo con ${formatoCantidad(cantidadRef)}${enUnidad ? ' unidades' : ''} (${de})${nota}.`, cants.map(x => x.p));
       }
 
       // cantidad × precio vs total de la línea
@@ -534,37 +565,58 @@
         descripcion: legible.descripcion,
         codigo: (celdas.find(c => c && c.codigo) || {}).codigo || '',
         celdas, alertas, minimo,
-        comparados: comparables.length
+        comparados: comparables.length,
+        unidadesIgualables: !!factores, enUnidad, unidadRef, cantidadRef, origenCantidad
       };
     });
 
-    // totales: solo ítems que cotizaron todos, con precio
-    const comunes = filas.filter(f => f.celdas.every(c => c && c.valido));
+    // totales: solo ítems que cotizaron todos, con precio y en unidades que se pueden igualar.
+    // Cada proveedor = su precio unitario (en la base elegida) × la MISMA cantidad por ítem.
+    const comunes = filas.filter(f => f.celdas.every(c => c && c.valido) && f.unidadesIgualables);
     const excluidas = filas.filter(f => !comunes.includes(f));
+    excluidas.forEach(f => {
+      const presentes = f.celdas.map((c, p) => c ? p : -1).filter(p => p >= 0);
+      if (presentes.length === 1 && nombres.length > 1) f.motivoTotal = `solo lo cotizó ${nombres[presentes[0]]}`;
+      else {
+        const m = f.celdas.map((c, p) => !c ? `no está en ${nombres[p]}` : !c.valido ? `${nombres[p]} sin precio` : null).filter(Boolean);
+        f.motivoTotal = m.length ? lista(m)
+          : `unidades que no puedo igualar: ${lista(presentes.map(p => `${nombres[p]} por ${f.celdas[p].unidad}`))}`;
+      }
+    });
     const monedasTotales = [...new Set(comunes.flatMap(f => f.celdas.map(c => c.moneda)).filter(Boolean))];
     const totales = nombres.map((nombre, p) => {
       const sinTotal = comunes.filter(f => f.celdas[p].totalLinea === null);
       return {
         nombre,
-        total: comunes.reduce((s, f) => s + (f.celdas[p].totalLinea || 0), 0),
-        incompleto: sinTotal.length > 0,
+        total: comunes.reduce((s, f) => s + f.celdas[p].precioComparado / f.celdas[p].factorTotal * (f.cantidadRef ?? 1), 0),
+        totalCotizado: sinTotal.length ? null : comunes.reduce((s, f) => s + f.celdas[p].totalLinea, 0),
         convertido: convertir(p),
         base: bases[p],
         masBajo: false, diferencia: null
       };
     });
     const avisosTotal = [];
-    const conDiferencias = comunes.filter(f => f.alertas.some(a => a.tipo === 'unidad' || a.tipo === 'cantidad'));
-    if (conDiferencias.length) {
-      avisosTotal.push(`${conDiferencias.length === 1 ? 'Un ítem de la suma tiene' : `${conDiferencias.length} ítems de la suma tienen`} unidad o cantidad distinta (${lista(conDiferencias.map(f => `«${f.descripcion}»`))}): el total no compara lo mismo. Revísalos antes de decidir por el total.`);
-    }
-    if (totales.some(t => t.incompleto)) avisosTotal.push('Hay líneas sin total ni cantidad: las sumé como 0.');
+    const sinCantidad = comunes.filter(f => f.cantidadRef === null);
+    if (sinCantidad.length) avisosTotal.push(`${sinCantidad.length === 1 ? 'Un ítem no trae' : `${sinCantidad.length} ítems no traen`} cantidad en ninguna cotización (${lista(sinCantidad.map(f => `«${f.descripcion}»`))}): ${sinCantidad.length === 1 ? 'lo sumé' : 'los sumé'} como 1.`);
     let totalComparable = comunes.length > 0 && monedasTotales.length <= 1;
     if (monedasTotales.length > 1) avisosTotal.push('Hay monedas distintas: no comparo los totales.');
     if (basesMezcladas && !aNeto) { totalComparable = false; avisosTotal.push('Unos totales traen IVA y otros no: no los comparo. Activa «Comparar en neto».'); }
     if (totalComparable && nombres.length > 1) {
       const min = Math.min(...totales.map(t => t.total));
-      totales.forEach(t => { t.masBajo = Math.abs(t.total - min) < 1e-9; t.diferencia = min > 0 ? (t.total - min) / min : null; });
+      totales.forEach(t => { t.masBajo = Math.abs(t.total - min) < 1e-6; t.diferencia = min > 0 ? (t.total - min) / min : null; });
+    }
+
+    // el criterio del total, en palabras simples
+    let criterio = '';
+    if (comunes.length) {
+      const precio = aNeto && basesMezcladas ? 'su precio unitario neto' : 'su precio unitario';
+      const cant = cantidadDe !== null ? `la que cotizó ${nombres[cantidadDe]}` : 'la que más se repite entre las cotizaciones (si hay empate, la mayor)';
+      criterio = `Para comparar la misma compra, en cada ítem multiplico ${precio} por la misma cantidad para todos: ${cant}.`;
+      const distintas = comunes.filter(f => f.alertas.some(a => a.tipo === 'cantidad'));
+      if (distintas.length) criterio += ` Las cantidades no coincidían en ${lista(distintas.map(f => `«${f.descripcion}» (comparo con ${formatoCantidad(f.cantidadRef)}${f.enUnidad ? ' unidades' : ''})`))}.`;
+      const envases = comunes.filter(f => f.enUnidad);
+      if (envases.length) criterio += ` En ${lista(envases.map(f => `«${f.descripcion}»`))} paso las cajas o paquetes a precio por unidad (precio ÷ unidades por caja).`;
+      if (totales.some(t => t.totalCotizado !== null && Math.abs(t.totalCotizado - t.total) > 0.5)) criterio += ' Si un proveedor cotizó otras cantidades, bajo su total va lo que suma su cotización tal como viene.';
     }
 
     // avisos generales (por archivo)
@@ -589,7 +641,7 @@
       if (faltan.length) avisos.push({ tipo: 'columnas', nivel: 'alta', texto: `En ${nombres[p]} no encontré la columna de ${lista(faltan.map(k => NOMBRE_CAMPO[k].toLowerCase()))}: elígela en la lista.` });
     });
 
-    return { nombres, filas, comunes: comunes.length, excluidas, totales, totalComparable, avisosTotal, avisos, aNeto, basesMezcladas, iva };
+    return { nombres, filas, comunes: comunes.length, excluidas, totales, totalComparable, avisosTotal, avisos, aNeto, basesMezcladas, iva, cantidadDe, criterio };
   }
 
   // ------------------------------------------------------------------ exportar
@@ -598,12 +650,12 @@
 
   /** CSV con punto y coma y coma decimal (como lo abre Excel en español). */
   function aCSV(res) {
-    const enc = ['Ítem', 'Código'];
+    const enc = ['Ítem', 'Código', 'Cantidad para el total'];
     res.nombres.forEach(n => enc.push(`${n} · precio unitario`, `${n} · unidad`, `${n} · cantidad`, `${n} · total línea`, `${n} · % sobre el más bajo`));
     enc.push('Más bajo', 'Calce', 'Alertas');
     const lineas = [enc];
     res.filas.forEach(f => {
-      const r = [f.descripcion, f.codigo];
+      const r = [f.descripcion, f.codigo, res.excluidas.includes(f) ? '' : `${numeroCSV(f.cantidadRef ?? 1)}${f.enUnidad ? ' unidades' : ''}`];
       f.celdas.forEach(c => {
         if (!c) { r.push('', '', '', '', ''); return; }
         r.push(numeroCSV(c.precioComparado), c.unidad, numeroCSV(c.cantidad), numeroCSV(c.totalLinea),
@@ -615,10 +667,11 @@
       lineas.push(r);
     });
     lineas.push([]);
-    const t = [`Total de los ${res.comunes} ítems que cotizaron todos`, ''];
+    const t = [`Total de los ${res.comunes} ítems que cotizaron todos, con la misma cantidad`, '', ''];
     res.totales.forEach(x => t.push('', '', '', numeroCSV(x.total), ''));
     lineas.push(t);
     if (res.basesMezcladas && res.aNeto) lineas.push([`Precios con IVA pasados a neto (÷ ${String(1 + res.iva).replace('.', ',')}).`]);
+    if (res.criterio) lineas.push([res.criterio]);
     res.avisosTotal.forEach(a => lineas.push([a]));
     return '﻿' + lineas.map(r => r.map(celdaCSV).join(';')).join('\r\n') + '\r\n';
   }
