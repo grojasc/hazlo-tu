@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisor de presupuesto · Hazlo tú</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Revisa tu presupuesto en Excel antes de mandarlo: totales que no suman todo, números escritos encima de fórmulas, meses repetidos y supuestos que nadie usa. Corre en tu navegador: el archivo no sale de tu computador.">
+<style>
+:root{
+  --bg:#F4F7F7;--card:#FFFFFF;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;
+  --teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;--grad:linear-gradient(90deg,#0D9488 0%,#2563EB 100%);
+  --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;
+  --win:#047857;--winbg:#ECFDF5;--drop:#CCFBF1;--dato:#1D4ED8;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--tealbg:#0D2A2A;--teal2:#5EEAD4;
+    --hi:#FCA5A5;--hibg:#2A1416;--md:#FCD34D;--mdbg:#2A2010;--lo:#CBD5E1;--lobg:#16242A;--win:#6EE7B7;--winbg:#0B2A22;--drop:#134E4A;--dato:#93C5FD}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal2)}
+.kicker a{color:inherit;text-decoration:none}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;margin-top:8px;max-width:820px}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);margin-top:12px;max-width:700px}
+.priv{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:var(--tealbg);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-size:15px;max-width:700px}
+.priv b{color:var(--teal2)}
+.drop{margin-top:24px;border:2px dashed var(--teal);border-radius:18px;background:var(--card);padding:26px 20px;text-align:center;transition:background .15s}
+.drop.over{background:var(--drop)}
+.drop p{font-size:18px;font-weight:700}
+.drop small{display:block;color:var(--mut);margin-top:4px;font-size:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button,.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;display:inline-block}
+button.pri,.btn.pri{background:#0F766E;border-color:#0F766E;color:#fff}
+button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.drop p.descargas{margin-top:12px;font-size:14px;font-weight:400;color:var(--mut)}
+.descargas a{color:var(--teal2);font-weight:700;overflow-wrap:anywhere}
+.drop p.cargando{margin-top:12px;font-size:14px;font-weight:700;color:var(--teal2)}
+input[type=file]{display:none}
+select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0;max-width:100%}
+.hidden{display:none !important}
+.err{margin-top:14px;color:var(--hi);font-weight:700}
+.demo-nota{margin-top:4px;font-size:14px;font-weight:700;color:var(--md);background:var(--mdbg);border-radius:10px;padding:8px 12px;display:inline-block}
+h2{font-size:22px;letter-spacing:-.01em;margin:34px 0 12px}
+h2 small{font-weight:600;color:var(--mut);font-size:15px;overflow-wrap:anywhere}
+/* resumen */
+.meta{font-size:14px;color:var(--mut);margin-top:-6px}
+.aviso{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--md);border-radius:12px;padding:10px 14px;font-size:15px;margin-top:10px}
+.total{font-size:17px;font-weight:700;margin:12px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{display:flex;gap:10px;align-items:center;text-align:left;font-weight:600;font-size:14px;line-height:1.3;padding:12px 14px;border-radius:14px}
+.tile .c{flex:none;font-size:26px;font-weight:800;min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.tile.alta .c{color:var(--hi)}
+.tile.media .c{color:var(--md)}
+.tile.baja .c{color:var(--lo)}
+.tile.cero{color:var(--mut);font-weight:500}
+.tile.cero .c{color:var(--mut);font-weight:600}
+.tile[aria-pressed=true]{border:2px solid var(--teal);background:var(--tealbg);padding:11px 13px}
+.campo{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;font-size:14px;font-weight:700}
+.campo span{font-weight:400;color:var(--mut)}
+/* hallazgos */
+.filtros{display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:12px}
+.filtros label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;max-width:100%}
+ol.hallazgos{list-style:none;display:flex;flex-direction:column;gap:10px}
+.hz{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--lo);border-radius:12px;padding:12px 16px;font-size:15px;overflow-wrap:anywhere;scroll-margin-top:16px}
+.hz.alta{border-left-color:var(--hi)}
+.hz.media{border-left-color:var(--md)}
+.hz.flash{outline:3px solid #2563EB;outline-offset:2px}
+.hz-top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.hz .num{font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}
+.nivel{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--lobg);color:var(--lo)}
+.nivel.alta{background:var(--hibg);color:var(--hi)}
+.nivel.media{background:var(--mdbg);color:var(--md)}
+.hz .etq{font-size:16px}
+.hz .ir{margin-left:auto;padding:4px 10px;font:700 13px ui-monospace,Consolas,monospace;color:var(--teal2)}
+.hz .que{margin-top:8px}
+.hz dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;margin-top:8px;font-size:14px;color:var(--mut)}
+.hz dt{font-weight:800;color:var(--ink)}
+.vacio{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--mut)}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* hojas */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{padding:7px 12px;font-size:14px}
+.tab[aria-selected=true]{background:#0F766E;border-color:#0F766E;color:#fff}
+.tab .k{display:inline-block;margin-left:6px;font-size:12px;border-radius:999px;padding:0 7px;background:var(--hibg);color:var(--hi)}
+.vista-op{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 8px;font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:6px;align-items:center;font-weight:700;color:var(--ink);font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--teal)}
+.ley{display:inline-flex;align-items:center;gap:5px}
+.ley i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.ley i.a{background:var(--hibg);box-shadow:inset 0 0 0 2px var(--hi)}
+.ley i.m{background:var(--mdbg);box-shadow:inset 0 0 0 2px var(--md)}
+.ley i.r{outline:2px dashed var(--md);outline-offset:-2px}
+.ley b{color:var(--dato)}
+.grid-wrap{overflow:auto;max-height:70vh;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left;vertical-align:middle}
+.grid thead th{position:sticky;top:0;background:var(--lobg);color:var(--mut);font-size:11px;font-weight:700;text-align:center;z-index:2}
+.grid tbody th{position:sticky;left:0;background:var(--lobg);color:var(--mut);font-size:11px;font-weight:700;text-align:right;z-index:1;min-width:36px}
+.grid thead th.esq{left:0;z-index:3}
+.grid td{min-width:84px;background:var(--card)}
+.grid td.n{text-align:right}
+.grid td.d{color:var(--dato)}
+.grid td.e{color:var(--hi);font-weight:700}
+.grid td.fx{font:12px ui-monospace,Consolas,monospace;text-align:left}
+.grid td.m-alta{background:var(--hibg);box-shadow:inset 0 0 0 2px var(--hi)}
+.grid td.m-media{background:var(--mdbg);box-shadow:inset 0 0 0 2px var(--md)}
+.grid td.m-baja{background:var(--lobg);box-shadow:inset 0 0 0 2px var(--lo)}
+.grid td.rel{outline:2px dashed var(--md);outline-offset:-3px}
+.grid td.rel.r-alta{outline-color:var(--hi)}
+.grid td.sel{outline:3px solid #2563EB;outline-offset:-3px}
+.grid a.b{display:inline-block;min-width:18px;margin-right:6px;padding:0 4px;font-size:11px;font-weight:800;line-height:18px;text-align:center;border-radius:999px;background:var(--hi);color:var(--card);text-decoration:none;font-family:system-ui,sans-serif}
+.grid td.m-media a.b,.grid td.r-media a.b{background:var(--md)}
+.grid td.m-baja a.b,.grid td.r-baja a.b{background:var(--lo)}
+.grid td.rel.r-baja{outline-color:var(--lo)}
+.nota-vista{font-size:13px;color:var(--mut);margin-top:8px}
+.hoja-print{display:none}
+details.reglas{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:15px}
+details.reglas summary{cursor:pointer;font-weight:800}
+details.reglas h3{font-size:16px;margin-top:14px}
+details.reglas ul,details.reglas ol{margin:6px 0 0 20px}
+details.reglas li{margin-top:4px}
+details.reglas p{margin-top:6px}
+details.reglas a{color:var(--teal2);font-weight:700}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--lobg);border-radius:6px;padding:1px 5px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer a{color:var(--teal2);font-weight:700}
+@media (max-width:860px){ .tiles{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:600px){
+  .wrap{padding:20px 12px 44px}
+  h2 small{display:block;margin-top:2px}
+  .tile{padding:10px 11px;font-size:13px;gap:8px}
+  .tile[aria-pressed=true]{padding:9px 10px}
+  .tile .c{font-size:22px;min-width:22px}
+  .hz{padding:12px 13px}
+  .hz .ir{margin-left:0}
+  .hz dl{grid-template-columns:1fr;gap:2px}
+  .hz dd{margin-bottom:6px}
+  .grid-wrap{max-height:62vh}
+  .grid td{min-width:72px}
+  .grid th,.grid td{max-width:150px}
+}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#ccc;--teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;
+    --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;--dato:#1D4ED8}
+  body{font-size:11px}
+  .wrap{max-width:none;padding:0}
+  .priv,.drop,.acciones,.filtros,.tabs,.vista-op,.campo,details.reglas,footer,.lead,.demo-nota{display:none !important}
+  h1{font-size:22px}
+  h1 em{background:none;color:var(--teal2)}
+  h2{font-size:15px;margin:14px 0 6px;break-after:avoid}
+  .tiles{grid-template-columns:repeat(4,1fr);gap:6px}
+  .tile{padding:6px 8px;font-size:10px;border:1px solid var(--line)}
+  .tile .c{font-size:16px}
+  .hz{padding:6px 10px;font-size:11px;break-inside:avoid}
+  .hz .ir{border:0;padding:0}
+  .hz dl{font-size:10px}
+  .hoja-print{display:block;font-size:13px;margin:12px 0 4px;break-after:avoid}
+  .grid-wrap{max-height:none;overflow:visible;border:0;margin-bottom:10px;break-inside:avoid}
+  .hz.flash{outline:none}
+  .grid{font-size:8px}
+  .grid th,.grid td{max-width:none;padding:2px 4px}
+  .grid td{min-width:0}
+  .grid thead th,.grid tbody th{position:static}
+  tr{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="kicker"><a href="../">Hazlo tú</a> · 04</span>
+  <h1>Revisor de presupuesto: <em>los errores de Excel que se le pasan a cualquiera.</em></h1>
+  <p class="lead">Antes de mandar el presupuesto 2027, súbelo aquí. Te marco los totales que no suman todo, los números escritos encima de una fórmula, las celdas que apuntan a la fila equivocada, los meses repetidos y los supuestos que nadie usa.</p>
+  <div class="priv">🔒 <span><b>Tu archivo no sale de tu computador.</b> Todo se revisa en este navegador: no hay servidor, no se guarda nada y no se envía a ninguna IA. Tu Excel no se modifica.</span></div>
+
+  <div class="drop" id="drop">
+    <p>Arrastra aquí tu presupuesto en Excel</p>
+    <small>.xlsx o .xlsm · un CSV no sirve, porque no guarda las fórmulas</small>
+    <div class="btns">
+      <label class="btn pri" for="file" tabindex="0" id="pick">Elegir archivo</label>
+      <button id="demo" type="button">Probar con ejemplo</button>
+    </div>
+    <p class="descargas">Ejemplo (datos inventados): <a href="ejemplo-presupuesto-2027.xlsx" download>ejemplo-presupuesto-2027.xlsx</a></p>
+    <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.csv">
+    <p class="cargando hidden" id="cargando" role="status">Leyendo el archivo…</p>
+    <div class="err hidden" id="err" role="alert"></div>
+  </div>
+
+  <section id="res" class="hidden" aria-live="polite">
+    <h2>Resumen <small id="resArchivo"></small></h2>
+    <p class="meta" id="resMeta"></p>
+    <p class="demo-nota hidden" id="demoNota">Estás viendo un presupuesto de ejemplo, inventado, con 8 errores puestos a propósito.</p>
+    <div id="avisos"></div>
+    <p class="total" id="resTotal"></p>
+    <div class="tiles" id="tiles"></div>
+    <label class="campo">Hoja de supuestos: <select id="selSup"></select> <span>la adivino por el nombre; cámbiala si no es</span></label>
+
+    <h2>Hallazgos <small>· de más a menos importante</small></h2>
+    <div class="filtros">
+      <label>Mostrar <select id="selRev"></select></label>
+      <label>Hoja <select id="selHoja"></select></label>
+    </div>
+    <ol class="hallazgos" id="lista"></ol>
+    <div class="acciones">
+      <button class="pri" id="csv" type="button">Descargar CSV</button>
+      <button id="imprimir" type="button">Imprimir</button>
+    </div>
+
+    <h2>Tus hojas <small>· las celdas marcadas</small></h2>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Hojas del archivo"></div>
+    <div class="vista-op">
+      <label class="chk"><input type="checkbox" id="verF"> Ver fórmulas</label>
+      <span class="ley"><i class="a"></i> importancia alta</span>
+      <span class="ley"><i class="m"></i> media</span>
+      <span class="ley"><i class="r"></i> celda relacionada</span>
+      <span class="ley"><b>1.234</b> número escrito a mano</span>
+    </div>
+    <div id="vistas"></div>
+  </section>
+
+  <details class="reglas">
+    <summary>Qué reviso y cómo</summary>
+    <h3>Las 8 revisiones</h3>
+    <ol>
+      <li><b>Fórmulas distintas a sus vecinas.</b> Comparo cada fórmula con las de al lado como lo hace Excel: <code>=B5*2</code> en C5 y <code>=C5*2</code> en D5 son la misma fórmula copiada. Si una celda apunta a otra fila que sus vecinas, o no sigue el patrón de su fila, la marco.</li>
+      <li><b>Números escritos a mano entre fórmulas.</b> Un número en medio (o al final) de una fila de fórmulas iguales. No marco el primer mes escrito a mano si los siguientes lo usan, ni las filas que son todas datos.</li>
+      <li><b>Sumas.</b> Una <code>SUMA</code> que deja fuera la celda de al lado cuando es del mismo tipo (otro mes, otra partida igual), o que incluye otro total y lo cuenta dos veces.</li>
+      <li><b>Errores:</b> #¡REF!, #¡DIV/0!, #N/A, #¡VALOR!, #¿NOMBRE? y los demás. Separo los que nacen en una celda de los que solo arrastran el error de otra.</li>
+      <li><b>Meses.</b> En filas o columnas de meses («Enero», «ene-27» o fechas) busco meses repetidos, que faltan o fuera de orden.</li>
+      <li><b>Supuestos.</b> En la hoja de supuestos busco números que ninguna fórmula usa. En todas las fórmulas busco números escritos adentro, como <code>*1,05</code>, y si coinciden con un supuesto te digo cuál. No marco 0, 1, 12, 100 ni 1.000 (1 + tasa, ÷ 12 meses), ni números que van solos dentro de una función (<code>REDONDEAR(…; 0)</code>).</li>
+      <li><b>Totales entre hojas.</b> Filas con el mismo nombre en dos hojas, como «Total gastos» en «Gastos» y en «Resumen»: comparo el número de la columna que dice «Total».</li>
+      <li><b>Números guardados como texto</b>, como «1.200», al lado de otros números. Si están dentro de una <code>SUMA</code>, el total queda corto.</li>
+    </ol>
+    <h3>Cómo leo tu archivo</h3>
+    <ul>
+      <li>Leo el .xlsx en este navegador con el lector de Excel <a href="https://sheetjs.com" target="_blank" rel="noopener">SheetJS</a>. Uso las fórmulas y el último resultado que guardó Excel: no recalculo nada.</li>
+      <li>Muestro las fórmulas como en Excel en español: <code>SUMA</code>, <code>REDONDEAR</code>, punto y coma y coma decimal.</li>
+      <li>No modifico tu archivo. Lo que haya que corregir, corrígelo en Excel.</li>
+      <li>Un CSV no sirve: guarda los resultados, no las fórmulas.</li>
+      <li>Ordeno por importancia: primero lo que cambia un total sin que se note (sumas, totales que no calzan, fórmulas corridas, números escritos encima de fórmulas).</li>
+    </ul>
+    <h3>Lo que no reviso</h3>
+    <p>Si los supuestos son razonables, los escenarios ni qué cambia respecto de 2026. Para eso, usa los pedidos de <a href="../prompts/presupuesto-2027.html">Presupuesto 2027: 5 revisiones con IA</a>. Tampoco sigo fórmulas con <code>INDIRECTO</code> o <code>DESREF</code>, macros, tablas dinámicas ni vínculos a otros archivos.</p>
+  </details>
+
+  <footer>
+    Hecho por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/" target="_blank" rel="noopener">Gonzalo Rojas Chacón</a> · Serie «<a href="../">Hazlo tú</a>»: herramientas chicas que puedes usar o construir.<br>
+    Código abierto y el prompt para armarte el tuyo: <a href="https://github.com/grojasc/hazlo-tu/tree/main/presupuesto" target="_blank" rel="noopener">github.com/grojasc/hazlo-tu</a> · Revisa siempre en tu Excel cada celda marcada antes de corregir.
+  </footer>
+</main>
+
+<script src="revisar.js"></script>
+<script>
+'use strict';
+const R = window.Revisar;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const MAX_FILAS = 400, MAX_COLS = 40;
+const EJEMPLO = 'ejemplo-presupuesto-2027.xlsx';
+let est = null;   // { archivo, libro, demo, vistas, hojaSup, res, marcas, tab, verF, filtroRev, filtroHoja }
+
+// ------------------------------------------------------------------ leer el Excel (SheetJS, solo cuando hace falta)
+let XLSXlib = null;
+function cargarXLSX() {
+  if (XLSXlib) return Promise.resolve(XLSXlib);
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = () => { XLSXlib = window.XLSX; ok(XLSXlib); };
+    s.onerror = () => mal(new Error('No pude cargar el lector de Excel (¿sin internet?). Conéctate y vuelve a intentarlo.'));
+    document.head.appendChild(s);
+  });
+}
+
+const CODIGOS_ERROR = { 0: '#NULL!', 7: '#DIV/0!', 15: '#VALUE!', 23: '#REF!', 29: '#NAME?', 36: '#NUM!', 42: '#N/A', 43: '#GETTING_DATA' };
+const dos = n => String(n).padStart(2, '0');
+
+/** El libro de SheetJS en la estructura neutra que revisa revisar.js. */
+function libroNeutro(X, wb) {
+  const hojas = wb.SheetNames.map(nombre => {
+    const ws = wb.Sheets[nombre] || {};
+    const celdas = {};
+    for (const k of Object.keys(ws)) {
+      if (k[0] === '!') continue;
+      const c = ws[k];
+      const x = { t: c.t, v: c.v === undefined ? null : c.v, f: c.f || null, z: c.z || null };
+      if (c.t === 'n' && (typeof c.v !== 'number' || !Number.isFinite(c.v))) x.v = null;   // fórmula sin valor guardado
+      if (c.t === 'e') x.v = c.w || CODIGOS_ERROR[c.v] || '#N/A';
+      else if (c.t === 'n' && x.v !== null && c.z && X.SSF.is_date(c.z)) {
+        const d = X.SSF.parse_date_code(c.v);
+        if (d) { x.t = 'd'; x.v = `${d.y}-${dos(d.m)}-${dos(d.d)}`; }
+      } else if (c.t === 'd') x.v = c.v instanceof Date ? `${c.v.getFullYear()}-${dos(c.v.getMonth() + 1)}-${dos(c.v.getDate())}` : String(c.v).slice(0, 10);
+      else if (c.t === 'z' || x.v === null) { if (!x.f) continue; x.t = 'z'; x.v = null; }
+      celdas[k] = x;
+    }
+    return { nombre, celdas };
+  });
+  const nombres = ((wb.Workbook && wb.Workbook.Names) || []).filter(n => n.Name && !/^_xlnm\./i.test(n.Name)).map(n => ({ nombre: n.Name, ref: n.Ref, hoja: n.Sheet !== undefined && n.Sheet !== null ? wb.SheetNames[n.Sheet] : null }));
+  return { hojas, nombres };
+}
+
+async function leerLibro(buf) {
+  const X = await cargarXLSX();
+  let wb;
+  // sheetStubs: sin esto, SheetJS se salta las fórmulas que no traen el valor guardado
+  try { wb = X.read(buf, { type: 'array', cellFormula: true, cellNF: true, cellDates: false, sheetStubs: true }); }
+  catch (e) {
+    throw new Error(/password|encrypt|cfb/i.test(String(e && e.message))
+      ? 'el archivo tiene contraseña. Quítasela en Excel y vuelve a intentarlo.'
+      : 'no pude leerlo. Ábrelo en Excel, guárdalo de nuevo como .xlsx y vuelve a intentarlo.');
+  }
+  return libroNeutro(X, wb);
+}
+
+async function abrirArchivo(file) {
+  ocultarError();
+  const n = file.name;
+  if (/\.(csv|txt|tsv)$/i.test(n)) return mostrarError(`${n}: un CSV guarda los resultados, no las fórmulas, así que no hay nada que revisar. Sube la planilla original como .xlsx.`);
+  if (/\.(xls|ods|numbers)$/i.test(n)) return mostrarError(`${n}: leo archivos .xlsx o .xlsm. Ábrelo en Excel (o en Google Sheets) y guárdalo como .xlsx.`);
+  if (!/\.(xlsx|xlsm)$/i.test(n)) return mostrarError(`${n}: no parece un Excel. Sube un .xlsx o .xlsm.`);
+  cargando(true);
+  try { mostrar(await leerLibro(await file.arrayBuffer()), n, false); }
+  catch (e) { mostrarError(`${n}: ${e.message || e}`); }
+  finally { cargando(false); }
+}
+
+/** El ejemplo: lo pide al servidor; si la página está abierta sin servidor, usa la copia de ejemplo.js. */
+function ejemploIncluido() {
+  const decodificar = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
+  if (window.EJEMPLO_PRESUPUESTO) return Promise.resolve(decodificar(window.EJEMPLO_PRESUPUESTO));
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'ejemplo.js';
+    s.onload = () => ok(decodificar(window.EJEMPLO_PRESUPUESTO));
+    s.onerror = () => mal(new Error('No pude cargar el ejemplo.'));
+    document.head.appendChild(s);
+  });
+}
+async function cargarEjemplo(desplazar) {
+  ocultarError();
+  cargando(true);
+  try {
+    let buf;
+    if (location.protocol === 'file:') buf = await ejemploIncluido();   // abierta como archivo: el navegador no deja leer la carpeta
+    else {
+      try { const r = await fetch(EJEMPLO); if (!r.ok) throw new Error(); buf = await r.arrayBuffer(); }
+      catch { buf = await ejemploIncluido(); }
+    }
+    mostrar(await leerLibro(buf), EJEMPLO, true);
+    if (desplazar) $('#res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { mostrarError(e.message || String(e)); }
+  finally { cargando(false); }
+}
+
+// ------------------------------------------------------------------ revisar y pintar
+function prepararVistas(libro) {
+  return libro.hojas.map((h, i) => {
+    const celdas = new Map();
+    let f1 = Infinity, f2 = -1, c1 = Infinity, c2 = -1;
+    for (const [k, x] of Object.entries(h.celdas)) {
+      const p = R.leerDir(k);
+      if (!p) continue;
+      celdas.set(R.dir(p.fila, p.col), x);
+      f1 = Math.min(f1, p.fila); f2 = Math.max(f2, p.fila); c1 = Math.min(c1, p.col); c2 = Math.max(c2, p.col);
+    }
+    if (f2 < 0) { f1 = f2 = c1 = c2 = 0; }
+    return { nombre: h.nombre, i, celdas, f1: 0, f2, c1: 0, c2: Math.max(c2, c1) };
+  });
+}
+
+function mostrar(libro, archivo, demo) {
+  est = { archivo, libro, demo, vistas: prepararVistas(libro), hojaSup: undefined, tab: null, verF: false, filtroRev: '', filtroHoja: '' };
+  $('#verF').checked = false;
+  revisarYPintar();
+  $('#res').classList.remove('hidden');
+}
+
+function revisarYPintar() {
+  est.res = R.revisar(est.libro, est.hojaSup === undefined ? {} : { hojaSupuestos: est.hojaSup });
+  est.marcas = R.marcas(est.res);
+  window.__resultado = est.res;
+  if (!est.tab || !est.vistas.some(v => v.nombre === est.tab)) est.tab = (est.res.hallazgos[0] || {}).hoja || (est.vistas[0] || {}).nombre;
+  if (est.filtroHoja && !est.vistas.some(v => v.nombre === est.filtroHoja)) est.filtroHoja = '';
+  pintarResumen(); pintarFiltros(); pintarLista(); pintarTabs(); pintarVista();
+}
+
+const nivelDe = lista => lista.some(h => h.nivel === 'alta') ? 'alta' : lista.some(h => h.nivel === 'media') ? 'media' : lista.length ? 'baja' : 'cero';
+
+function pintarResumen() {
+  const { res } = est;
+  $('#resArchivo').textContent = `· ${est.archivo}`;
+  $('#resMeta').textContent = `${plural(res.hojas.length, 'hoja', 'hojas')} · ${plural(res.formulas, 'fórmula', 'fórmulas')}${res.hojaSupuestos ? ` · supuestos en «${res.hojaSupuestos}»` : ''}`;
+  $('#demoNota').classList.toggle('hidden', !est.demo);
+  const avisos = [];
+  if (!res.formulas) avisos.push('No encontré fórmulas: ¿es una copia con los valores pegados? Sin fórmulas solo puedo revisar meses, números guardados como texto y totales entre hojas.');
+  else if (res.sinValores) avisos.push('Tu archivo trae las fórmulas, pero no sus resultados (lo guardó un programa que no calcula). Ábrelo en Excel, guárdalo y vuelve a subirlo: sin los resultados no puedo comparar totales ni ver errores.');
+  if (!res.hojaSupuestos) avisos.push('No encontré una hoja de supuestos por el nombre. Si tienes una, elígela abajo para revisar los supuestos que nadie usa.');
+  $('#avisos').innerHTML = avisos.map(a => `<div class="aviso">${esc(a)}</div>`).join('');
+  const n = res.resumen.porNivel;
+  const partes = [n.alta && `${n.alta} de importancia alta`, n.media && `${n.media} ${n.alta ? 'media' : 'de importancia media'}`, n.baja && `${n.baja} ${n.alta || n.media ? 'baja' : 'de importancia baja'}`].filter(Boolean);
+  $('#resTotal').textContent = res.resumen.total
+    ? `${plural(res.resumen.total, 'cosa para revisar', 'cosas para revisar')}: ${partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0]}.`
+    : 'No encontré nada que marcar con estas 8 revisiones. Igual mira tú los supuestos y los totales antes de mandarlo.';
+  pintarTiles();
+  const opciones = est.vistas.map(v => `<option value="${esc(v.nombre)}"${v.nombre === res.hojaSupuestos ? ' selected' : ''}>${esc(v.nombre)}</option>`).join('');
+  $('#selSup').innerHTML = opciones + `<option value=""${res.hojaSupuestos ? '' : ' selected'}>(ninguna)</option>`;
+}
+
+function pintarTiles() {
+  $('#tiles').innerHTML = est.res.resumen.porRevision.map(r => {
+    const nivel = nivelDe(est.res.hallazgos.filter(h => h.revision === r.n));
+    const activo = String(r.n) === est.filtroRev;
+    return `<button type="button" class="tile ${nivel}" data-rev="${r.n}" aria-pressed="${activo}" title="${activo ? 'Mostrar todas' : 'Mostrar solo esta revisión'}"><span class="c">${r.cantidad}</span><span>${esc(r.nombre)}</span></button>`;
+  }).join('');
+}
+
+function pintarFiltros() {
+  const { res } = est;
+  $('#selRev').innerHTML = `<option value="">Todas las revisiones (${res.resumen.total})</option>`
+    + res.resumen.porRevision.map(r => `<option value="${r.n}"${String(r.n) === est.filtroRev ? ' selected' : ''}>${r.n}. ${esc(r.nombre)} (${r.cantidad})</option>`).join('');
+  $('#selHoja').innerHTML = '<option value="">Todas</option>'
+    + est.vistas.map(v => `<option value="${esc(v.nombre)}"${v.nombre === est.filtroHoja ? ' selected' : ''}>${esc(v.nombre)} (${res.hallazgos.filter(h => h.hoja === v.nombre).length})</option>`).join('');
+}
+
+function pintarLista() {
+  const lista = est.res.hallazgos.filter(h => (!est.filtroRev || String(h.revision) === est.filtroRev) && (!est.filtroHoja || h.hoja === est.filtroHoja));
+  if (!est.res.hallazgos.length) { $('#lista').innerHTML = '<li class="vacio">Nada que marcar.</li>'; return; }
+  if (!lista.length) { $('#lista').innerHTML = '<li class="vacio">No hay hallazgos con este filtro.</li>'; return; }
+  $('#lista').innerHTML = lista.map(h => `<li class="hz ${h.nivel}" id="h${h.n}">
+      <div class="hz-top"><span class="num">${h.n}.</span><span class="nivel ${h.nivel}">${esc(h.nombreNivel)}</span><b class="etq">${esc(h.etiqueta)}</b>
+        <button type="button" class="ir" data-hoja="${esc(h.hoja)}" data-celda="${esc(h.celdas[0])}" title="Ver la celda en la hoja">${esc(h.ubicacion)}</button></div>
+      <p class="que">${esc(h.que)}</p>
+      <dl><dt>Por qué importa</dt><dd>${esc(h.porque)}</dd><dt>Cómo revisarlo</dt><dd>${esc(h.como)}</dd></dl>
+    </li>`).join('');
+}
+
+function pintarTabs() {
+  $('#tabs').innerHTML = est.vistas.map(v => {
+    const k = est.res.hallazgos.filter(h => h.hoja === v.nombre).length;
+    return `<button type="button" class="tab" role="tab" data-tab="${esc(v.nombre)}" aria-selected="${v.nombre === est.tab}">${esc(v.nombre)}${k ? `<span class="k">${k}</span>` : ''}</button>`;
+  }).join('');
+}
+
+function textoCelda(x) {
+  if (!x) return '';
+  if (x.t === 'n') return R.formatoNumero(x.v, x.z);
+  if (x.t === 'e') return R.errorEnEspanol(R.errorCanonico(String(x.v)) || String(x.v));
+  if (x.t === 'b') return x.v ? 'VERDADERO' : 'FALSO';
+  if (x.t === 'd') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(x.v));
+    if (!m) return String(x.v);
+    return m[3] === '01' ? `${R.nombreMes(Number(m[2])).slice(0, 3).toLowerCase()} ${m[1]}` : `${m[3]}-${m[2]}-${m[1]}`;
+  }
+  return String(x.v ?? '');
+}
+
+const idCelda = (i, celda) => `c${i}-${celda}`;
+
+function tablaHoja(v) {
+  const marcas = est.marcas[v.nombre] || {};
+  const f2 = Math.min(v.f2, v.f1 + MAX_FILAS - 1), c2 = Math.min(v.c2, v.c1 + MAX_COLS - 1);
+  let html = '<thead><tr><th class="esq" scope="col"></th>';
+  for (let c = v.c1; c <= c2; c++) html += `<th scope="col">${R.colALetras(c)}</th>`;
+  html += '</tr></thead><tbody>';
+  for (let f = v.f1; f <= f2; f++) {
+    html += `<tr><th scope="row">${f + 1}</th>`;
+    for (let c = v.c1; c <= c2; c++) {
+      const k = R.dir(f, c), x = v.celdas.get(k), m = marcas[k];
+      const cl = [];
+      let contenido = '', titulo = '';
+      if (x) {
+        if (x.t === 'n' || x.t === 'd') cl.push('n');
+        if (x.t === 'n' && !x.f) cl.push('d');
+        if (x.t === 'e') cl.push('e');
+        if (x.f) titulo = R.enEspanol(x.f);
+        if (est.verF && x.f) { cl.push('fx'); contenido = esc(titulo); }
+        else contenido = esc(textoCelda(x));
+      }
+      if (m) {
+        if (m.principal) cl.push('m-' + m.nivel);
+        else cl.push('rel', 'r-' + m.nivel);
+        const ns = m.principal ? m.n : m.rel;
+        contenido = ns.map(n => `<a class="b" href="#h${n}" data-ir="${n}" aria-label="Hallazgo ${n}">${n}</a>`).join('') + contenido;
+        titulo = (titulo ? titulo + ' · ' : '') + (m.principal ? 'Hallazgo ' : 'Relacionada con el hallazgo ') + ns.join(', ');
+      }
+      html += `<td id="${idCelda(v.i, k)}"${cl.length ? ` class="${cl.join(' ')}"` : ''}${titulo ? ` title="${esc(titulo)}"` : ''}>${contenido}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  const recorte = v.f2 > f2 || v.c2 > c2 ? `<p class="nota-vista">Muestro hasta la fila ${f2 + 1} y la columna ${R.colALetras(c2)}. Los hallazgos de más abajo o más a la derecha están en la lista.</p>` : '';
+  return `<h3 class="hoja-print">${esc(v.nombre)}</h3><div class="grid-wrap" tabindex="0" aria-label="Hoja ${esc(v.nombre)}"><table class="grid">${html}</table></div>${recorte}`;
+}
+
+function pintarVista(todas = false) {
+  const vistas = todas ? est.vistas : est.vistas.filter(v => v.nombre === est.tab);
+  $('#vistas').innerHTML = vistas.map(tablaHoja).join('');
+}
+
+function irACelda(hoja, celda) {
+  est.tab = hoja;
+  pintarTabs(); pintarVista();
+  const v = est.vistas.find(x => x.nombre === hoja);
+  const td = v && document.getElementById(idCelda(v.i, celda));
+  if (!td) return;
+  td.classList.add('sel');
+  setTimeout(() => td.classList.remove('sel'), 2500);
+  td.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+}
+
+function irAHallazgo(n) {
+  if (!document.getElementById(`h${n}`)) { est.filtroRev = ''; est.filtroHoja = ''; pintarTiles(); pintarFiltros(); pintarLista(); }
+  const li = document.getElementById(`h${n}`);
+  if (!li) return;
+  li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  li.classList.add('flash');
+  setTimeout(() => li.classList.remove('flash'), 2000);
+}
+
+function mostrarError(m) { const e = $('#err'); e.textContent = m; e.classList.remove('hidden'); }
+function ocultarError() { $('#err').classList.add('hidden'); }
+function cargando(si) { $('#cargando').classList.toggle('hidden', !si); }
+
+// ------------------------------------------------------------------ eventos
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  const archivos = e.dataTransfer.files;
+  if (!archivos.length) return;
+  abrirArchivo(archivos[0]);   // borra el aviso anterior al empezar: por eso este aviso va después
+  if (archivos.length > 1) mostrarError(`Reviso un archivo a la vez: tomé ${archivos[0].name}.`);
+});
+$('#file').addEventListener('change', e => { if (e.target.files.length) abrirArchivo(e.target.files[0]); e.target.value = ''; });
+$('#pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#demo').addEventListener('click', () => cargarEjemplo(true));
+
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-rev]');
+  if (!b) return;
+  est.filtroRev = est.filtroRev === b.dataset.rev ? '' : b.dataset.rev;
+  pintarTiles(); pintarFiltros(); pintarLista();
+});
+$('#selRev').addEventListener('change', e => { est.filtroRev = e.target.value; pintarTiles(); pintarLista(); });
+$('#selHoja').addEventListener('change', e => { est.filtroHoja = e.target.value; pintarLista(); });
+$('#selSup').addEventListener('change', e => { est.hojaSup = e.target.value; revisarYPintar(); });
+$('#lista').addEventListener('click', e => {
+  const b = e.target.closest('.ir');
+  if (b) irACelda(b.dataset.hoja, b.dataset.celda);
+});
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  est.tab = b.dataset.tab;
+  pintarTabs(); pintarVista();
+});
+$('#verF').addEventListener('change', e => { est.verF = e.target.checked; pintarVista(); });
+$('#vistas').addEventListener('click', e => {
+  const a = e.target.closest('[data-ir]');
+  if (!a) return;
+  e.preventDefault();
+  irAHallazgo(a.dataset.ir);
+});
+
+$('#csv').addEventListener('click', () => {
+  if (!est) return;
+  const blob = new Blob([R.aCSV(est.res)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hallazgos-' + est.archivo.replace(/\.[^.]+$/, '') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#imprimir').addEventListener('click', () => window.print());
+// al imprimir van todas las hojas, no solo la que está abierta
+window.addEventListener('beforeprint', () => { if (est) pintarVista(true); });
+window.addEventListener('afterprint', () => { if (est) pintarVista(); });
+
+if (new URLSearchParams(location.search).get('demo') === '1') cargarEjemplo(false);
+</script>
+</body>
+</html>

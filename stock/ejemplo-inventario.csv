@@ -1,0 +1,44 @@
+﻿Inventario bodega de insumos de aseo y oficina · datos de ejemplo (inventados);;;;;;
+Código;Producto;Unidad;Stock actual;Stock mínimo;Plazo reposición (días);Proveedor
+AS-001;Papel higiénico rollo 300 m;rollo;150;40;5;Proveedor 2
+AS-002;Toalla de papel interfoliada;paquete;33;20;5;Proveedor 2
+AS-003;Jabón líquido para manos 5 L;bidón;3;;7;Proveedor 2
+AS-004;Cloro 5 L;bidón;2;;7;Proveedor 2
+AS-005;Detergente líquido 5 L;bidón;6;;7;Proveedor 2
+AS-006;Desinfectante en aerosol 400 ml;unidad;30;;;Proveedor 2
+AS-007;Limpiavidrios 1 L;unidad;8;;7;Proveedor 2
+AS-008;Bolsa de basura 80 x 110 cm;paquete de 10;-4;10;4;Proveedor 3
+AS-009;Bolsa de basura 50 x 70 cm;paquete de 20;20;;4;Proveedor 3
+AS-010;Guantes de nitrilo talla M;caja de 100;5;;7;Proveedor 2
+AS-011;Guantes de nitrilo talla L;caja de 100;1;;7;Proveedor 2
+AS-012;Paño de microfibra;unidad;25;10;7;Proveedor 2
+AS-013;Esponja doble uso;unidad;40;;;Proveedor 2
+AS-014;Mopa de algodón;unidad;3;;10;Proveedor 2
+AS-015;Escobillón de exterior;unidad;6;;10;Proveedor 2
+AS-016;Lustramuebles en aerosol 300 ml;unidad;4;;;Proveedor 2
+AS-017;Desodorante ambiental en aerosol 360 ml;unidad;9;12;7;Proveedor 2
+AS-018;Alcohol gel 1 L;unidad;14;;7;Proveedor 2
+AS-019;Lavaloza 1 L;unidad;7;;7;Proveedor 2
+AS-020;Toalla de papel en rollo 200 m;rollo;8;;10;Proveedor 2
+OF-001;Resma papel carta 75 g;resma;6;20;3;Proveedor 1
+OF-002;Resma papel oficio 75 g;resma;12;5;3;Proveedor 1
+OF-003;Lápiz pasta azul;caja de 12;3;;5;Proveedor 1
+OF-004;Lápiz pasta negro;caja de 12;3;;5;Proveedor 1
+OF-005;Lápiz grafito HB;caja de 12;2;;;Proveedor 1
+OF-006;Destacador amarillo;unidad;15;5;5;Proveedor 1
+OF-007;Corchetes 26/6;caja de 5000;1;;5;Proveedor 1
+OF-008;Clips 33 mm;caja de 100;5;;5;Proveedor 1
+OF-009;Cinta adhesiva transparente 18 mm;rollo;3;;;Proveedor 1
+OF-010;Archivador palanca oficio;unidad;10;4;5;Proveedor 1
+OF-011;Sobre blanco tamaño carta;caja de 100;3;;5;Proveedor 1
+OF-012;Notas adhesivas 76 x 76 mm;paquete;6;;5;Proveedor 1
+OF-013;Corrector líquido;unidad;4;;5;Proveedor 1
+OF-014;Tóner impresora láser negro;unidad;1;;10;
+OF-015;Pilas AA;paquete de 4;6;;5;Proveedor 1
+OF-016;Carpeta plástica con elástico;unidad;12;;5;Proveedor 1
+OF-017;Libro de actas 100 hojas;unidad;2;;5;Proveedor 1
+OF-018;Plumón de pizarra negro;unidad;2;;5;Proveedor 1
+DE-001;Vaso de papel 6 oz;paquete de 50;25;10;4;Proveedor 3
+DE-002;Servilleta de papel;paquete de 100;20;;4;Proveedor 3
+DE-003;Cuchara plástica;caja de 100;2;;4;Proveedor 3
+DE-004;Plato de cartón;paquete de 25;5;;4;Proveedor 3

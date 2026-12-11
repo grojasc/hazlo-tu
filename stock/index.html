@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerta de stock · Hazlo tú</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Carga tu inventario y tus salidas en Excel o CSV: te digo qué pedir ya, cuánto y cuándo se acaba cada cosa. Corre en tu navegador: los archivos no salen de tu computador.">
+<style>
+:root{
+  --bg:#F4F7F7;--card:#FFFFFF;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;
+  --teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;--grad:linear-gradient(90deg,#0D9488 0%,#2563EB 100%);
+  --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;
+  --win:#047857;--winbg:#ECFDF5;--drop:#CCFBF1;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--tealbg:#0D2A2A;--teal2:#5EEAD4;
+    --hi:#FCA5A5;--hibg:#2A1416;--md:#FCD34D;--mdbg:#2A2010;--lo:#CBD5E1;--lobg:#16242A;--win:#6EE7B7;--winbg:#0B2A22;--drop:#134E4A}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal2)}
+.kicker a{color:inherit;text-decoration:none}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;margin-top:8px;max-width:820px}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);margin-top:12px;max-width:700px}
+.priv{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:var(--tealbg);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-size:15px;max-width:700px}
+.priv b{color:var(--teal2)}
+.drop{margin-top:24px;border:2px dashed var(--teal);border-radius:18px;background:var(--card);padding:26px 20px;text-align:center;transition:background .15s}
+.drop.over{background:var(--drop)}
+.drop p{font-size:18px;font-weight:700}
+.drop small{display:block;color:var(--mut);margin-top:4px;font-size:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button,.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;display:inline-block}
+button.pri,.btn.pri{background:#0F766E;border-color:#0F766E;color:#fff}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.drop p.descargas{margin-top:12px;font-size:14px;font-weight:400;color:var(--mut)}
+.descargas a{color:var(--teal2);font-weight:700}
+input[type=file]{display:none}
+select,input[type=text],input[type=number],input[type=date]{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-width:0}
+.hidden{display:none !important}
+.err{margin-top:14px;color:var(--hi);font-weight:700}
+.nota-carga{margin-top:14px;font-size:14px;color:var(--ink);background:var(--mdbg);border-radius:10px;padding:8px 12px;display:inline-block}
+.demo-nota{margin-top:14px;font-size:14px;font-weight:700;color:var(--md);background:var(--mdbg);border-radius:10px;padding:8px 12px;display:inline-block}
+h2{font-size:22px;letter-spacing:-.01em;margin:34px 0 12px}
+h2 small{font-weight:600;color:var(--mut);font-size:15px}
+/* archivos */
+.archivos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.arch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.arch.falta{border-style:dashed;background:transparent}
+.arch .top{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.arch .top b{font-size:17px}
+.arch .top b small{font-size:13px;font-weight:600;color:var(--mut)}
+.arch .top button{padding:6px 10px;font-size:13px;flex:none}
+.arch .meta{font-size:13px;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
+.arch .meta.mal{color:var(--hi);font-weight:700}
+.arch p.txt{font-size:14px;color:var(--mut);margin-top:6px}
+.arch p.txt .btn{margin-top:10px;font-size:14px;padding:8px 12px}
+.arch details{margin-top:8px}
+.arch summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal2)}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}
+.map label{display:block;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.map .falta select{border-color:var(--hi)}
+.arch .nota{font-size:13px;color:var(--mut);margin-top:8px}
+tbody.fuera{display:none !important}
+/* ajustes */
+.ajustes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ajustes label{display:block;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em;margin-bottom:4px}
+.ajustes small{display:block;font-size:12px;color:var(--mut);margin-top:4px;line-height:1.35}
+.ajustes .ancho{grid-column:span 2}
+/* semáforo */
+.semaforo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.luz{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--lo);border-radius:14px;padding:12px 16px}
+.luz.ya{border-left-color:var(--hi)}
+.luz.pronto{border-left-color:var(--md)}
+.luz.ok{border-left-color:var(--win)}
+.luz .v{font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.luz .n{font-size:15px;font-weight:800;margin-top:2px}
+.luz.ya .n{color:var(--hi)}
+.luz.pronto .n{color:var(--md)}
+.luz.ok .n{color:var(--win)}
+.luz .c{font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.explica{margin-top:12px;font-size:14px;color:var(--mut);max-width:820px}
+.explica b{color:var(--ink)}
+/* avisos */
+.avisos{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.aviso{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--md);border-radius:12px;padding:10px 14px;font-size:15px}
+.aviso.alta{border-left-color:var(--hi)}
+.aviso.baja{border-left-color:var(--lo)}
+/* tabla */
+.filtro{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;font-size:14px;font-weight:700}
+.filtro select{width:auto;min-width:220px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 10px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+th.n,td.n{text-align:right;white-space:nowrap}
+td b{font-weight:800}
+td small{display:block;font-size:12px;color:var(--mut);margin-top:2px;font-weight:400}
+td.prod{min-width:190px}
+td.prod b{display:block;line-height:1.3}
+td.n b{font-size:15px}
+td.n .neg{color:var(--hi)}
+td small .usa{font-weight:800;color:var(--ink)}
+.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--lobg);color:var(--lo)}
+.pill.ya{background:var(--hibg);color:var(--hi)}
+.pill.pronto{background:var(--mdbg);color:var(--md)}
+.pill.ok{background:var(--winbg);color:var(--win)}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--md);margin-top:2px}
+tr.al td{border-top:0;padding-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;font-size:13px;line-height:1.35;border-radius:10px;padding:5px 10px;background:var(--lobg);color:var(--ink)}
+.chip.alta{background:var(--hibg)}
+.chip.alta b{color:var(--hi)}
+.chip.media{background:var(--mdbg)}
+.chip.media b{color:var(--md)}
+.vacio{padding:16px;color:var(--mut);font-size:14px}
+/* pedido */
+.pedido{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:12px}
+.prov{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.prov h3{font-size:17px;letter-spacing:-.01em}
+.prov h3 small{font-size:13px;font-weight:600;color:var(--mut)}
+.prov ul{list-style:none;margin-top:8px}
+.prov li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.prov li .q{flex:none;min-width:110px;font-weight:800;font-variant-numeric:tabular-nums}
+.prov li .q small{font-weight:600;color:var(--mut)}
+.prov li .d{flex:1;min-width:0}
+.prov li .d small{display:block;font-size:12px;color:var(--mut)}
+.prov li .pill{flex:none;font-size:11px;padding:2px 8px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* cómo lo calculo */
+details.reglas{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:15px}
+details.reglas summary{cursor:pointer;font-weight:800}
+details.reglas h3{font-size:16px;margin-top:14px}
+details.reglas ol,details.reglas ul{margin:6px 0 0 22px}
+details.reglas li{margin-top:5px}
+details.reglas .formula{display:inline-block;font-weight:700;background:var(--lobg);border-radius:6px;padding:0 6px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer a{color:var(--teal2);font-weight:700}
+@media (max-width:600px){
+  .wrap{padding:20px 12px 44px}
+  h2 small{display:block;margin-top:2px}
+  .map{grid-template-columns:1fr}
+  .ajustes{grid-template-columns:1fr 1fr}
+  .ajustes .ancho{grid-column:1/-1}
+  .semaforo{grid-template-columns:1fr 1fr}
+  .luz{padding:10px 12px}
+  .luz .v{font-size:26px}
+  .filtro select{min-width:0;width:100%}
+  /* en el celular, cada producto es una tarjeta */
+  .tw{overflow:visible;background:transparent;border:0;border-radius:0}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tbody{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+  tr.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  tr.f td{border-top:1px solid var(--line);padding:8px 10px 8px 14px;text-align:left}
+  tr.f td.est{grid-column:1/-1;border-top:0;padding:12px 14px 0}
+  tr.f td.prod{grid-column:1/-1;border-top:0;padding:4px 14px 10px;min-width:0}
+  tr.f td.n{white-space:normal}
+  tr.f td.n::before{content:attr(data-p);display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.25;margin-bottom:2px}
+  td.prod b{font-size:16px}
+  tr.al td{border-top:0;padding:4px 14px 12px}
+  .prov li .q{min-width:88px}
+}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#ccc;--teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;
+    --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;--win:#047857;--winbg:#ECFDF5}
+  body{font-size:11px}
+  .wrap{max-width:none;padding:0}
+  .priv,.drop,.lead,#secArchivos,#secAjustes,.filtro,.acciones,details.reglas,footer{display:none !important}
+  h1{font-size:22px}
+  h1 em{background:none;color:var(--teal2)}
+  h2{font-size:15px;margin:14px 0 6px;break-after:avoid}
+  .luz{padding:6px 10px}
+  .luz .v{font-size:20px}
+  .tw{overflow:visible;border:0}
+  table{font-size:10px}
+  th,td{padding:5px 6px}
+  td.n b,td.prod b{font-size:11px}
+  .chip{font-size:9px;padding:3px 6px}
+  .aviso{font-size:11px;padding:6px 10px}
+  tbody,.prov{break-inside:avoid}
+  tbody.fuera{display:table-row-group !important}
+  tbody.vacio{display:none !important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="kicker"><a href="../">Hazlo tú</a> · 05</span>
+  <h1>Alerta de stock: <em>qué pedir hoy, cuánto y cuándo.</em></h1>
+  <p class="lead">Tienes el inventario en una planilla y te enteras de que algo se acabó cuando alguien lo pide. Carga el inventario y, si las tienes, las salidas o ventas de los últimos meses: te digo qué pedir ya, cuánto y cuándo se acaba cada cosa.</p>
+  <div class="priv">🔒 <span><b>Tus archivos no salen de tu computador.</b> Todo se calcula en este navegador: no hay servidor, no se guarda nada y no se envía a ninguna IA.</span></div>
+
+  <div class="drop" id="drop">
+    <p>Arrastra aquí el inventario y las salidas</p>
+    <small>Excel (.xlsx, .xls) o CSV · el inventario es obligatorio · las salidas o ventas son opcionales y sirven para calcular el consumo</small>
+    <div class="btns">
+      <label class="btn pri" for="file" tabindex="0" id="pick">Elegir archivos</label>
+      <button id="demo" type="button">Probar con ejemplo</button>
+    </div>
+    <p class="descargas">Ejemplos (datos inventados): <a href="ejemplo-inventario.csv" download>Inventario</a> · <a href="ejemplo-salidas.csv" download>Salidas de 90 días</a></p>
+    <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls,.xlsm" multiple>
+    <div class="err hidden" id="err"></div>
+    <div class="nota-carga hidden" id="notaCarga"></div>
+  </div>
+
+  <section id="secArchivos" class="hidden">
+    <h2>Los archivos <small>· revisa que tomé bien las columnas</small></h2>
+    <p class="demo-nota hidden" id="demoNota">Estás viendo datos de ejemplo, inventados.</p>
+    <div class="archivos" id="archivos"></div>
+  </section>
+
+  <section id="secAjustes" class="hidden">
+    <h2>Ajustes <small>· el resultado cambia al tiro</small></h2>
+    <div class="ajustes">
+      <div class="ancho"><label for="consumo">Consumo diario</label>
+        <select id="consumo">
+          <option value="mayor">El mayor entre los últimos 30 y 90 días (recomendado)</option>
+          <option value="30">Los últimos 30 días</option>
+          <option value="90">Los últimos 90 días</option>
+        </select>
+        <small>Por defecto, el mayor: así no te quedas corto si el consumo subió.</small></div>
+      <div><label for="corte">Calcular al</label><input type="date" id="corte"><small id="corteNota">Por defecto, la última fecha de tus salidas.</small></div>
+      <div><label for="seguridad">Días de seguridad</label><input type="number" id="seguridad" min="0" max="365" step="1" value="7" inputmode="numeric"><small>Margen por si el proveedor se atrasa.</small></div>
+      <div><label for="cubrir">Pedir para cubrir (días)</label><input type="number" id="cubrir" min="1" max="730" step="1" value="30" inputmode="numeric"><small>Contados desde hoy.</small></div>
+      <div><label for="plazoDef">Plazo si la planilla no lo dice (días)</label><input type="number" id="plazoDef" min="0" max="365" step="1" value="7" inputmode="numeric"><small>Lo que demora en llegar un pedido.</small></div>
+    </div>
+  </section>
+
+  <section id="res" class="hidden">
+    <h2>Resultado <small id="resSub"></small></h2>
+    <div class="semaforo" id="semaforo"></div>
+    <p class="explica" id="criterio"></p>
+    <div class="avisos" id="avisos"></div>
+
+    <h2>Producto por producto <small>· primero lo más urgente</small></h2>
+    <label class="filtro">Mostrar: <select id="filtro"></select></label>
+    <div class="tw"><table id="tabla"></table></div>
+
+    <h2>Pedido sugerido <small id="pedidoSub">· por proveedor</small></h2>
+    <div class="pedido" id="pedido"></div>
+    <div class="acciones">
+      <button class="pri" id="csv" type="button">Descargar pedido (CSV)</button>
+      <button id="imprimir" type="button">Imprimir</button>
+    </div>
+  </section>
+
+  <details class="reglas" id="reglas" open>
+    <summary>Cómo lo calculo, con un ejemplo</summary>
+    <h3>El ejemplo: una resma de papel</h3>
+    <p>En los últimos 90 días salieron 180 resmas, y en los últimos 30, 75. Hay 6 en bodega y el proveedor demora 3 días en traer un pedido.</p>
+    <ol>
+      <li><b>Consumo diario.</b> <span class="formula">180 ÷ 90 = 2</span> al día en 90 días y <span class="formula">75 ÷ 30 = 2,5</span> al día en 30 días. Uso el mayor, 2,5, para no quedarme corto. Lo puedes cambiar en «Consumo diario».</li>
+      <li><b>Días de cobertura</b> (para cuántos días alcanza): <span class="formula">stock ÷ consumo diario = 6 ÷ 2,5 = 2,4 días</span>. Se acaba en 2 días.</li>
+      <li><b>Pedir ya:</b> 2,4 días no alcanzan a cubrir los 3 que demora el pedido. Si pides hoy, llega cuando ya se acabó.</li>
+      <li><b>Punto de pedido:</b> <span class="formula">consumo × plazo + días de seguridad × consumo = 2,5 × 3 + 7 × 2,5 = 25 resmas</span>. Si te alcanza para el plazo, pero tienes 25 o menos: <b>Pedir pronto</b>.</li>
+      <li><b>Cantidad sugerida</b> para cubrir 30 días: <span class="formula">consumo × 30 − stock = 2,5 × 30 − 6 = 69 resmas</span>, redondeado hacia arriba. Los 30 días se cuentan desde hoy, con el tiempo que demora en llegar incluido.</li>
+    </ol>
+    <h3>Las reglas</h3>
+    <ul>
+      <li><b>Fecha de cálculo:</b> por defecto, la última fecha de tus salidas (sin salidas, hoy). Los últimos 30 días van desde 29 días antes de esa fecha hasta ella, incluida; los 90, desde 89 días antes. Si tus salidas cubren menos días, divido por los días que cubren y te aviso.</li>
+      <li><b>OK:</b> te alcanza más allá del punto de pedido. <b>Sin movimiento:</b> no salió nada en los últimos 90 días; no te digo que lo pidas.</li>
+      <li>Si tu planilla trae un <b>stock mínimo</b> o punto de pedido, también marco «Pedir pronto» cuando el stock llega a ese número. Sin las salidas, solo puedo comparar con ese mínimo.</li>
+      <li><b>Stock negativo:</b> lo calculo como 0 y te aviso. <b>Sin plazo de reposición:</b> uso el de «Plazo si la planilla no lo dice» y lo marco.</li>
+      <li><b>Unidades:</b> si el inventario va por «caja de 12» y una salida viene por unidad, la paso a cajas (÷ 12) y lo digo. Si no sé cómo pasarla (caja contra kilo), no la cuento y te aviso.</li>
+      <li><b>Pico de una semana:</b> si una sola semana tiene el 40 % o más de lo que salió en 90 días (y 3 veces o más el promedio de las otras semanas), te aviso y te digo cuánto sería el consumo sin esa semana. No cambio el cálculo solo: decides tú.</li>
+      <li><b>Códigos que no están en el inventario:</b> esas salidas no las cuento y te las listo. Si el código no está, pero el nombre del producto sí, las junto por el nombre y lo digo.</li>
+      <li><b>Números y fechas:</b> 1.200 es mil doscientos y 2,5 es dos y medio. Las fechas van día-mes-año (09-12-2026), salvo que tu archivo muestre que van mes-día.</li>
+    </ul>
+  </details>
+
+  <footer>
+    Hecho por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/" target="_blank" rel="noopener">Gonzalo Rojas Chacón</a> · Serie «<a href="../">Hazlo tú</a>»: herramientas chicas que puedes usar o construir.<br>
+    Código abierto, la versión para Google Sheets y el prompt para armarte la tuya: <a href="https://github.com/grojasc/hazlo-tu/tree/main/stock" target="_blank" rel="noopener">github.com/grojasc/hazlo-tu</a> · Es una sugerencia: revísala contra tu bodega antes de pedir.
+  </footer>
+</main>
+
+<script src="stock.js"></script>
+<script src="ejemplo.js"></script>
+<script>
+'use strict';
+const S = window.Stock;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TIPOS = ['inventario', 'salidas'];
+const NOMBRE_TIPO = { inventario: 'Inventario', salidas: 'Salidas o ventas' };
+let archivos = { inventario: null, salidas: null };   // { archivo, filas, hojas, hoja, opciones, tabla }
+const ajustes = { consumo: 'mayor', diasSeguridad: 7, diasCubrir: 30, plazoDefecto: 7, corte: null };
+let filtro = 'todos', filtroElegido = false;   // en el celular, si hay algo que pedir, parte mostrando eso
+let esDemo = false;
+const abiertos = { inventario: false, salidas: false };   // «Columnas que tomé» abierto o cerrado, entre un cambio y otro
+let resultado = null;
+
+const num = (n, d) => S.formatoNumero(n, d);
+const plural = (n, a, b) => `${num(n, 0)} ${n === 1 ? a : b}`;
+function diaDeHoy() { const h = new Date(); return S.diaDe(h.getFullYear(), h.getMonth() + 1, h.getDate()); }
+
+// ------------------------------------------------------------------ lectura de archivos
+function decodificar(buf) {   // Excel en Windows guarda CSV en Windows-1252: si no es UTF-8 válido, se lee así
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+
+let XLSXlib = null;
+function cargarXLSX() {
+  if (XLSXlib) return Promise.resolve(XLSXlib);
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = () => { XLSXlib = window.XLSX; ok(XLSXlib); };
+    s.onerror = () => mal(new Error('No pude cargar el lector de Excel (¿sin internet?). Guarda la planilla como CSV y vuelve a intentarlo.'));
+    document.head.appendChild(s);
+  });
+}
+
+const conDatos = filas => filas.filter(f => f && f.some(v => v !== null && v !== '')).length >= 2;
+
+/** Devuelve uno o dos archivos leídos: un Excel con una hoja de inventario y otra de salidas da los dos. */
+async function leerArchivo(file) {
+  if (/\.(xlsx|xls|xlsm)$/i.test(file.name)) {
+    const X = await cargarXLSX();
+    const libro = X.read(await file.arrayBuffer(), { type: 'array' });
+    const hojas = {};
+    libro.SheetNames.forEach(n => { hojas[n] = X.utils.sheet_to_json(libro.Sheets[n], { header: 1, raw: true, defval: null, blankrows: true }); });
+    const utiles = libro.SheetNames.filter(n => conDatos(hojas[n]));
+    if (!utiles.length) throw new Error('no encontré datos en ninguna hoja.');
+    const porTipo = {};
+    utiles.forEach(n => { const t = S.detectarTipo(hojas[n], n + ' ' + file.name); if (!porTipo[t]) porTipo[t] = n; });
+    const lista = Object.keys(porTipo).length > 1 ? TIPOS.map(t => ({ tipo: t, hoja: porTipo[t] }))
+      : [{ tipo: Object.keys(porTipo)[0], hoja: utiles[0] }];
+    return lista.map(x => ({ archivo: file.name, hojas, hoja: x.hoja, filas: hojas[x.hoja], tipo: x.tipo }));
+  }
+  const filas = S.parsearCSV(decodificar(await file.arrayBuffer()));
+  return [{ archivo: file.name, hojas: null, hoja: null, filas, tipo: S.detectarTipo(filas, file.name) }];
+}
+
+async function agregar(files, demo = false) {
+  ocultarMensajes();
+  if (!demo && esDemo) { archivos = { inventario: null, salidas: null }; esDemo = false; }
+  const notas = [];
+  for (const file of [...files]) {
+    try {
+      for (const l of await leerArchivo(file)) {
+        const previo = archivos[l.tipo];
+        if (previo && !demo) notas.push(`«${l.archivo}»${l.hoja ? ` (hoja «${l.hoja}»)` : ''} parece ${l.tipo === 'inventario' ? 'un inventario' : 'de salidas'}: reemplacé a «${previo.archivo}». Si no es así, cámbialo en «Este archivo es».`);
+        archivos[l.tipo] = { ...l, opciones: {} };
+      }
+    } catch (e) { mostrarError(`${file.name}: ${e.message || e}`); }
+  }
+  esDemo = demo;
+  ajustes.corte = null;
+  if (notas.length) mostrarNota(notas.join(' '));
+  actualizar();
+}
+
+async function cargarEjemplo(desplazar) {
+  archivos = { inventario: null, salidas: null };
+  const nombres = ['ejemplo-inventario.csv', 'ejemplo-salidas.csv'];
+  const textos = await Promise.all(nombres.map(async (n, i) => {
+    if (location.protocol !== 'file:') {     // abierta sin servidor, el navegador no deja leer el archivo: uso la copia incluida
+      try { const r = await fetch(n); if (r.ok) return await r.text(); } catch { /* uso la copia */ }
+    }
+    return window.EJEMPLO_STOCK[TIPOS[i]];
+  }));
+  await agregar(textos.map((t, i) => new File([t], nombres[i], { type: 'text/csv' })), true);
+  if (desplazar) $('#secArchivos').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ------------------------------------------------------------------ procesar y pintar
+function actualizar() {
+  TIPOS.forEach(t => { const a = archivos[t]; if (a) a.tabla = S.leerTabla(a.filas, t, a.opciones); });
+  const hay = archivos.inventario || archivos.salidas;
+  $('#secArchivos').classList.toggle('hidden', !hay);
+  $('#demoNota').classList.toggle('hidden', !esDemo);
+  pintarArchivos();
+  if (archivos.inventario) pintarResultado();
+  else { $('#res').classList.add('hidden'); $('#secAjustes').classList.add('hidden'); resultado = null; }
+}
+
+function pintarArchivos() {
+  $('#archivos').innerHTML = TIPOS.map(t => {
+    const a = archivos[t];
+    if (!a) {
+      return t === 'inventario'
+        ? `<article class="arch falta"><div class="top"><b>Inventario</b></div><p class="txt">Falta el inventario: sin él no sé cuánto tienes. Debe traer código o producto y el stock actual; si tiene unidad, stock mínimo, plazo de reposición y proveedor, mejor.</p><p class="txt"><label class="btn" for="file">Agregar inventario</label></p></article>`
+        : `<article class="arch falta"><div class="top"><b>Salidas o ventas <small>(opcional)</small></b></div><p class="txt">Con las salidas o ventas de los últimos 90 días calculo el consumo: fecha, código o producto y cantidad. Sin ellas, solo comparo con el stock mínimo de tu planilla.</p><p class="txt"><label class="btn" for="file">Agregar salidas</label></p></article>`;
+    }
+    const c = a.tabla;
+    const opcionesCol = sel => `<option value="-1">(no tiene)</option>` + c.encabezados.map((h, j) => `<option value="${j}"${sel === j ? ' selected' : ''}>${esc(h || `Columna ${j + 1}`)}</option>`).join('');
+    const campos = S.CAMPOS[t].map(k => {
+      const falta = c.faltan.includes(k) || (k === 'codigo' && c.faltan.includes('producto'));
+      return `<div class="${falta ? 'falta' : ''}"><label for="m${t}${k}">${S.NOMBRE_CAMPO[k]}</label><select id="m${t}${k}" data-t="${t}" data-campo="${k}">${opcionesCol(c.mapeo[k])}</select></div>`;
+    }).join('');
+    const tomadas = S.CAMPOS[t].filter(k => c.mapeo[k] >= 0).map(k => esc(c.encabezados[c.mapeo[k]] || S.NOMBRE_CAMPO[k]));
+    const faltan = c.faltan.map(k => S.NOMBRE_CAMPO[k].toLowerCase());
+    const fechas = t === 'salidas' && c.items.length ? (() => { const ds = c.items.map(x => x.fecha); return ` · del ${S.fechaTexto(Math.min(...ds))} al ${S.fechaTexto(Math.max(...ds))}`; })() : '';
+    const cuenta = t === 'inventario' ? plural(c.items.length, 'producto', 'productos') : plural(c.items.length, 'salida', 'salidas');
+    const ign = c.ignoradas.filter(x => x.motivo !== 'total').length;
+    const supuesto = Object.values(c.formatoSupuesto).some(Boolean);
+    const hojas = a.hojas && Object.keys(a.hojas).length > 1
+      ? `<div><label for="h${t}">Hoja</label><select id="h${t}" data-t="${t}" data-hoja="1">${Object.keys(a.hojas).map(n => `<option${n === a.hoja ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : '';
+    const fmtFecha = t === 'salidas' ? `<div><label for="ff${t}">Fechas</label><select id="ff${t}" data-t="${t}" data-fecha="1">
+        <option value="auto"${!a.opciones.formatoFecha || a.opciones.formatoFecha === 'auto' ? ' selected' : ''}>Auto (${c.formatoFecha === 'mdy' ? 'mes-día' : 'día-mes'})</option>
+        <option value="dmy"${a.opciones.formatoFecha === 'dmy' ? ' selected' : ''}>Día-mes-año</option>
+        <option value="mdy"${a.opciones.formatoFecha === 'mdy' ? ' selected' : ''}>Mes-día-año</option></select></div>` : '';
+    return `<article class="arch">
+      <div class="top"><b>${NOMBRE_TIPO[t]}</b><button type="button" data-quitar="${t}" aria-label="Quitar ${NOMBRE_TIPO[t].toLowerCase()}">Quitar</button></div>
+      <div class="meta">${esc(a.archivo)}${a.hoja ? ` · hoja «${esc(a.hoja)}»` : ''} · ${cuenta}${fechas}${ign ? ` · ${plural(ign, 'fila', 'filas')} sin ${t === 'salidas' ? 'fecha o cantidad' : 'producto'}` : ''}</div>
+      <div class="meta">Columnas: ${tomadas.join(' · ') || 'ninguna'}</div>
+      ${faltan.length ? `<div class="meta mal">No encontré: ${esc(faltan.join(', '))}. Elígela en «Columnas que tomé».</div>` : ''}
+      <details data-t="${t}"${faltan.length || abiertos[t] ? ' open' : ''}><summary>Columnas que tomé</summary>
+        <div class="map">
+          <div><label for="tipo${t}">Este archivo es</label><select id="tipo${t}" data-t="${t}" data-tipo="1">${TIPOS.map(x => `<option value="${x}"${x === t ? ' selected' : ''}>${x === 'inventario' ? 'El inventario' : 'Las salidas o ventas'}</option>`).join('')}</select></div>
+          ${hojas}
+          ${campos}
+          <div><label for="e${t}">Encabezado en la fila</label><input type="number" id="e${t}" min="1" max="${a.filas.length}" value="${c.filaEncabezado + 1}" data-t="${t}" data-enc="1"></div>
+          <div><label for="f${t}">Números</label><select id="f${t}" data-t="${t}" data-formato="1">
+            <option value="auto"${!a.opciones.formato || a.opciones.formato === 'auto' ? ' selected' : ''}>Auto (${Object.values(c.formatos)[0] === 'us' ? '1,234.5' : '1.234,5'})</option>
+            <option value="cl"${a.opciones.formato === 'cl' ? ' selected' : ''}>1.234,5 (Chile)</option>
+            <option value="us"${a.opciones.formato === 'us' ? ' selected' : ''}>1,234.50</option></select></div>
+          ${fmtFecha}
+        </div>
+        ${supuesto ? '<p class="nota">Hay números como «1.200» que se pueden leer de dos formas. Los leí a la chilena, con punto de miles. Si no corresponde, cambia «Números».</p>' : ''}
+      </details>
+    </article>`;
+  }).join('');
+}
+
+const LUCES = [
+  ['ya', 'no alcanza a llegar un pedido antes de que se acabe'],
+  ['pronto', 'llegó al punto de pedido o a tu mínimo'],
+  ['ok', 'alcanza'],
+  ['sinmov', 'no salió nada en 90 días'],
+  ['sindatos', 'sin stock en la planilla, o sin salidas ni mínimo']
+];
+
+function textoCobertura(p) {
+  if (p.cobertura === null) return [`—`, p.estado === 'sinmov' ? 'no salió en 90 días' : !resultado.haySalidas ? 'sin salidas' : ''];
+  if (p.stockCalculo <= 0) return ['Sin stock', 'ya se acabó'];
+  const se = p.seAcaba !== null ? `se acaba el ${S.fechaTexto(p.seAcaba).replace(/ \d{4}$/, '')}` : '';
+  if (p.cobertura < 1) return ['menos de 1 día', se];
+  if (p.cobertura >= 365) return ['más de 1 año', ''];
+  const d = Math.floor(p.cobertura + 1e-9);
+  return [`${d} ${d === 1 ? 'día' : 'días'}`, se];
+}
+
+function filaProducto(p, fuera) {
+  const [cob, cobSub] = textoCobertura(p);
+  const consumo = p.consumo === null ? '<b>—</b><small>sin salidas</small>'
+    : `<b>${num(p.consumo)}</b><small><span class="${p.ventana === 30 ? 'usa' : ''}">30 d: ${num(p.consumo30)}</span> · <span class="${p.ventana === 90 ? 'usa' : ''}">90 d: ${num(p.consumo90)}</span></small>`;
+  const stock = p.stock === null ? '<b>—</b>' : `<b class="${p.stock < 0 ? 'neg' : ''}">${num(p.stock)}</b><small>${esc(p.unidad)}</small>`;
+  const punto = p.puntoPedido === null ? '<b>—</b>' : `<b>${num(p.puntoPedido, 1)}</b>`;
+  const minimo = p.minimo !== null ? `<small>tu mínimo: ${num(p.minimo)}</small>` : '';
+  const pedir = p.sugerido !== null ? `<b>${num(p.sugerido, 0)}</b><small>${esc(p.unidad)}</small>`
+    : (p.estado === 'pronto' ? '<b>—</b><small>tú decides</small>' : '<b>—</b>');
+  const plazo = `<b>${num(p.plazo)}</b><small>días</small>${p.plazoSupuesto ? '<span class="tag">SUPUESTO</span>' : ''}`;
+  const sub = [p.codigo, p.proveedor].filter(Boolean).map(esc).join(' · ');
+  const chips = p.avisos.map(a => ({ nivel: ['negativo', 'pico', 'unidad', 'sinstock', 'duplicado'].includes(a.tipo) ? 'alta' : 'media', et: S.ETIQUETA_AVISO[a.tipo] || 'Ojo', texto: a.texto }));
+  if (p.estado === 'ya' && p.cobertura !== null && p.plazo > p.cobertura) {
+    const falta = p.plazo - p.cobertura;
+    const n = Math.round(falta);
+    const cuanto = falta < 1 ? 'menos de 1 día' : n === 1 ? 'cerca de 1 día' : `unos ${num(n, 0)} días`;
+    const tienes = p.stockCalculo <= 0 ? 'ya no tienes' : `te alcanza para ${num(p.cobertura, 1)} ${p.cobertura === 1 ? 'día' : 'días'}`;
+    chips.unshift({ nivel: 'alta', et: 'Llega tarde', texto: `si pides hoy, llega en ${num(p.plazo)} días y ${tienes}: quedarías ${cuanto} sin stock.` });
+  }
+  const fila = `<tr class="f">
+    <td class="est"><span class="pill ${p.estado}">${S.ESTADOS[p.estado]}</span></td>
+    <td class="prod"><b>${esc(p.producto)}</b><small>${sub}</small></td>
+    <td class="n" data-p="Stock">${stock}</td>
+    <td class="n" data-p="Consumo al día">${consumo}</td>
+    <td class="n" data-p="Alcanza para"><b>${cob}</b>${cobSub ? `<small>${cobSub}</small>` : ''}</td>
+    <td class="n" data-p="Plazo">${plazo}</td>
+    <td class="n" data-p="Punto de pedido">${punto}${minimo}</td>
+    <td class="n" data-p="Pedir">${pedir}</td>
+  </tr>`;
+  const al = chips.length ? `<tr class="al"><td colspan="8"><div class="chips">${chips.map(c => `<span class="chip ${c.nivel}"><b>${esc(c.et)}:</b> ${esc(c.texto)}</span>`).join('')}</div></td></tr>` : '';
+  return `<tbody${fuera ? ' class="fuera"' : ''}>${fila}${al}</tbody>`;
+}
+
+function pintarResultado() {
+  const res = S.calcular(archivos.inventario.tabla, archivos.salidas ? archivos.salidas.tabla : null,
+    { ...ajustes, corte: ajustes.corte === null ? undefined : ajustes.corte, hoy: diaDeHoy() });
+  resultado = res;
+  window.__resultado = res;
+  $('#secAjustes').classList.remove('hidden');
+  $('#res').classList.remove('hidden');
+
+  // ajustes
+  $('#consumo').value = res.opciones.consumo;
+  $('#consumo').disabled = !res.haySalidas;
+  if (document.activeElement !== $('#corte')) $('#corte').value = res.corte === null ? '' : S.fechaISO(res.corte);
+  $('#corteNota').textContent = ajustes.corte !== null ? 'Elegida por ti. Bórrala para volver a la última fecha de tus salidas.'
+    : res.haySalidas ? 'Por defecto, la última fecha de tus salidas.' : 'Sin salidas: hoy.';
+
+  // semáforo
+  const total = res.productos.length;
+  $('#resSub').textContent = `· ${plural(total, 'producto', 'productos')}`;
+  // sin salidas no se puede saber si algo es «Pedir ya» o «Sin movimiento»: esas luces no se muestran
+  $('#semaforo').innerHTML = LUCES.filter(([k]) => (k !== 'sindatos' || res.resumen.sindatos) && (res.haySalidas || (k !== 'ya' && k !== 'sinmov')))
+    .map(([k, c]) => `<div class="luz ${k}"><div class="v">${res.resumen[k]}</div><div class="n">${S.ESTADOS[k]}</div><div class="c">${c}</div></div>`).join('');
+  $('#criterio').innerHTML = `<b>${esc(res.criterio)}</b>${res.haySalidas ? ` Tus salidas van del ${S.fechaTexto(res.primera)} al ${S.fechaTexto(res.ultimaSalida)}.` : ''}`;
+  $('#avisos').innerHTML = res.avisos.map(a => `<div class="aviso ${a.nivel}">${esc(a.texto)}</div>`).join('');
+
+  // tabla
+  const opciones = [['todos', 'Todos', total], ['pedir', 'Para pedir (ya y pronto)', res.resumen.ya + res.resumen.pronto],
+    ...LUCES.map(([k]) => [k, S.ESTADOS[k], res.resumen[k]]).filter(([k, , n]) => n || k === 'ya' || k === 'pronto' || k === 'ok')];
+  if (!filtroElegido) filtro = matchMedia('(max-width: 600px)').matches && res.resumen.ya + res.resumen.pronto > 0 ? 'pedir' : 'todos';
+  if (!opciones.some(o => o[0] === filtro)) filtro = 'todos';
+  $('#filtro').innerHTML = opciones.map(([k, t, n]) => `<option value="${k}"${k === filtro ? ' selected' : ''}>${esc(t)} (${n})</option>`).join('');
+  const entra = p => filtro === 'todos' || (filtro === 'pedir' ? p.estado === 'ya' || p.estado === 'pronto' : p.estado === filtro);
+  const nVisibles = res.productos.filter(entra).length;
+  const enc = '<thead><tr><th>Estado</th><th>Producto</th><th class="n">Stock</th><th class="n">Consumo al día</th><th class="n">Alcanza para</th><th class="n">Plazo</th><th class="n">Punto de pedido</th><th class="n">Pedir</th></tr></thead>';
+  // se dibujan todos: los que no entran en el filtro se ocultan en pantalla, pero se imprimen
+  const vacio = nVisibles ? '' : `<tbody class="vacio"><tr><td class="vacio" colspan="8">No hay productos en «${esc(opciones.find(o => o[0] === filtro)[1])}».</td></tr></tbody>`;
+  $('#tabla').innerHTML = enc + vacio + res.productos.map(p => filaProducto(p, !entra(p))).join('');
+
+  // pedido sugerido
+  const nPedido = res.pedido.reduce((s, g) => s + g.items.length, 0);
+  $('#pedidoSub').textContent = nPedido ? `· ${plural(nPedido, 'producto', 'productos')}, por proveedor` : '· por proveedor';
+  $('#pedido').innerHTML = nPedido ? res.pedido.map(g => `<div class="prov">
+      <h3>${esc(g.nombre)} <small>· ${plural(g.items.length, 'producto', 'productos')}</small></h3>
+      <ul>${g.items.map(p => `<li><span class="q">${p.sugerido === null ? '—' : num(p.sugerido, 0)} <small>${esc(p.unidad)}</small></span><span class="d">${esc(p.producto)}<small>${[p.codigo, p.seAcaba !== null ? (p.stockCalculo <= 0 ? 'sin stock' : 'se acaba el ' + S.fechaTexto(p.seAcaba).replace(/ \d{4}$/, '')) : ''].filter(Boolean).map(esc).join(' · ')}</small></span><span class="pill ${p.estado}">${S.ESTADOS[p.estado]}</span></li>`).join('')}</ul>
+    </div>`).join('')
+    : '<div class="prov"><b>No hay nada que pedir por ahora.</b> Ningún producto está en «Pedir ya» ni en «Pedir pronto».</div>';
+  $('#csv').disabled = !nPedido;
+}
+
+function mostrarError(m) { const e = $('#err'); e.textContent = m; e.classList.remove('hidden'); }
+function mostrarNota(m) { const e = $('#notaCarga'); e.textContent = m; e.classList.remove('hidden'); }
+function ocultarMensajes() { $('#err').classList.add('hidden'); $('#notaCarga').classList.add('hidden'); }
+
+// ------------------------------------------------------------------ eventos
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) agregar(e.dataTransfer.files); });
+$('#file').addEventListener('change', e => { if (e.target.files.length) agregar(e.target.files); e.target.value = ''; });
+$('#pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#demo').addEventListener('click', () => cargarEjemplo(true));
+
+$('#archivos').addEventListener('change', e => {
+  const t = e.target, tipo = t.dataset.t, a = archivos[tipo];
+  if (!a) return;
+  if (t.dataset.campo) a.opciones.mapeo = { ...a.tabla.mapeo, [t.dataset.campo]: +t.value };
+  else if (t.dataset.enc) { const n = parseInt(t.value, 10); if (n >= 1 && n <= a.filas.length) { a.opciones.filaEncabezado = n - 1; a.opciones.mapeo = {}; } }
+  else if (t.dataset.formato) a.opciones.formato = t.value;
+  else if (t.dataset.fecha) a.opciones.formatoFecha = t.value;
+  else if (t.dataset.hoja) { a.hoja = t.value; a.filas = a.hojas[t.value]; a.opciones = {}; }
+  else if (t.dataset.tipo && t.value !== tipo) {     // cambia de tipo; si el otro ya estaba, se intercambian
+    const otro = archivos[t.value];
+    archivos[t.value] = { ...a, opciones: {} };
+    archivos[tipo] = otro ? { ...otro, opciones: {} } : null;
+    [abiertos[tipo], abiertos[t.value]] = [abiertos[t.value], abiertos[tipo]];
+    ajustes.corte = null;
+  }
+  actualizar();
+});
+$('#archivos').addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.t) abiertos[e.target.dataset.t] = e.target.open; }, true);
+$('#archivos').addEventListener('click', e => {
+  const b = e.target.closest('[data-quitar]');
+  if (!b) return;
+  archivos[b.dataset.quitar] = null;
+  if (!archivos.inventario && !archivos.salidas) esDemo = false;
+  ajustes.corte = null;
+  ocultarMensajes();
+  actualizar();
+});
+
+const entero = (v, def, min) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= min ? n : def; };
+$('#consumo').addEventListener('change', e => { ajustes.consumo = e.target.value; if (archivos.inventario) pintarResultado(); });
+$('#seguridad').addEventListener('input', e => { ajustes.diasSeguridad = entero(e.target.value, 7, 0); if (archivos.inventario) pintarResultado(); });
+$('#cubrir').addEventListener('input', e => { ajustes.diasCubrir = entero(e.target.value, 30, 1); if (archivos.inventario) pintarResultado(); });
+$('#plazoDef').addEventListener('input', e => { ajustes.plazoDefecto = entero(e.target.value, 7, 0); if (archivos.inventario) pintarResultado(); });
+$('#corte').addEventListener('change', e => { ajustes.corte = e.target.value ? S.parsearFecha(e.target.value) : null; if (archivos.inventario) pintarResultado(); });
+$('#filtro').addEventListener('change', e => { filtro = e.target.value; filtroElegido = true; pintarResultado(); });
+
+$('#csv').addEventListener('click', () => {
+  if (!resultado) return;
+  const blob = new Blob([S.pedidoCSV(resultado)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'pedido-sugerido.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#imprimir').addEventListener('click', () => window.print());
+
+if (new URLSearchParams(location.search).get('demo') === '1') cargarEjemplo(false);
+</script>
+</body>
+</html>

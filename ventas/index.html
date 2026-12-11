@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de ventas · Hazlo tú</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Mira cómo van tus ventas desde un CSV o Excel: el mes contra el anterior y contra el año pasado, top de productos y clientes. Corre en tu navegador: el archivo no sale de tu computador.">
+<style>
+:root{
+  --bg:#F4F7F7;--card:#FFFFFF;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;
+  --teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;--grad:linear-gradient(90deg,#0D9488 0%,#2563EB 100%);
+  --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;
+  --win:#047857;--winbg:#ECFDF5;--drop:#CCFBF1;--barra2:#99F6E4;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--tealbg:#0D2A2A;--teal2:#5EEAD4;
+    --hi:#FCA5A5;--hibg:#2A1416;--md:#FCD34D;--mdbg:#2A2010;--lo:#CBD5E1;--lobg:#16242A;--win:#6EE7B7;--winbg:#0B2A22;--drop:#134E4A;--barra2:#1E4E4A}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal2)}
+.kicker a{color:inherit;text-decoration:none}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;margin-top:8px;max-width:820px}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);margin-top:12px;max-width:700px}
+.priv{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:var(--tealbg);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-size:15px;max-width:700px}
+.priv b{color:var(--teal2)}
+.drop{margin-top:24px;border:2px dashed var(--teal);border-radius:18px;background:var(--card);padding:26px 20px;text-align:center;transition:background .15s}
+.drop.over{background:var(--drop)}
+.drop p{font-size:18px;font-weight:700}
+.drop small{display:block;color:var(--mut);margin-top:4px;font-size:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button,.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;display:inline-block}
+button.pri,.btn.pri{background:#0F766E;border-color:#0F766E;color:#fff}
+button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.drop p.descargas{margin-top:12px;font-size:14px;font-weight:400;color:var(--mut)}
+.descargas a{color:var(--teal2);font-weight:700}
+input[type=file]{display:none}
+select,input[type=text],input[type=number]{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-width:0}
+.hidden{display:none !important}
+.nw{white-space:nowrap}
+.err{margin-top:14px;color:var(--hi);font-weight:700}
+.demo-nota{margin-top:14px;font-size:14px;font-weight:700;color:var(--md);background:var(--mdbg);border-radius:10px;padding:8px 12px;display:inline-block}
+h2{font-size:22px;letter-spacing:-.01em;margin:34px 0 12px}
+h2 small{font-weight:600;color:var(--mut);font-size:15px}
+/* archivo */
+.arch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
+.arch .top{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.arch .top b{font-size:16px;overflow-wrap:anywhere}
+.arch .top button{padding:6px 10px;font-size:13px;flex:none}
+.arch .meta{font-size:14px;color:var(--mut);margin-top:4px}
+.arch .cuadra{font-size:13px;color:var(--mut);margin-top:4px}
+.arch .cuadra b{color:var(--ink)}
+.arch details{margin-top:10px}
+.arch summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal2)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 12px;margin-top:10px}
+.map label{display:block;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.map .falta select{border-color:var(--hi)}
+.arch .nota{font-size:13px;color:var(--mut);margin-top:10px}
+/* avisos */
+.avisos{display:flex;flex-direction:column;gap:8px}
+.aviso{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--md);border-radius:12px;padding:10px 14px;font-size:15px}
+.aviso.alta{border-left-color:var(--hi)}
+.aviso.baja{border-left-color:var(--teal)}
+.aviso .opc{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;font-size:14px;font-weight:700}
+.aviso .opc label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.aviso .opc input{width:18px;height:18px;accent-color:var(--teal)}
+.aviso .opc select{width:auto}
+.aviso details{margin-top:6px}
+.aviso summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal2)}
+.aviso ul{list-style:none;margin-top:6px;max-height:260px;overflow:auto;font-size:13px;border-top:1px solid var(--line)}
+.aviso li{padding:4px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.aviso li b{font-variant-numeric:tabular-nums;margin-right:6px}
+/* período */
+.periodos{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative;display:flex;flex-direction:column;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;line-height:1.3}
+.pill input{position:absolute;opacity:0;width:1px;height:1px}
+.pill small{font-weight:600;color:var(--mut);font-size:12px}
+.pill.on{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--tealbg)}
+.pill.on span{color:var(--teal2)}
+.pill.off{opacity:.55;cursor:not-allowed}
+.pill:focus-within{outline:3px solid #2563EB;outline-offset:2px}
+.ptitulo{margin-top:16px;font-size:15px;color:var(--mut);max-width:820px}
+.ptitulo b{color:var(--ink);font-size:17px}
+.ptitulo .ojo{display:block;margin-top:4px;color:var(--md);font-weight:700}
+/* tarjetas */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .n{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.2}
+.kpi .s{font-size:13px;color:var(--mut);margin-top:2px}
+.kpi ul{list-style:none;margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:7px}
+.kpi li{font-size:13px;line-height:1.4;color:var(--mut)}
+.kpi li .d{display:inline-block;font-weight:800;font-size:13px;border-radius:999px;padding:0 8px;margin-right:4px;background:var(--lobg);color:var(--lo);font-variant-numeric:tabular-nums}
+.kpi li .d.up{background:var(--winbg);color:var(--win)}
+.kpi li .d.down{background:var(--hibg);color:var(--hi)}
+.kpi li b{color:var(--ink);font-weight:600}
+.kpi li .base{white-space:nowrap}
+/* gráfico */
+.grafico{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;margin-top:8px}
+.grafico .cab{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:baseline;padding:0 4px 6px;font-size:13px;color:var(--mut)}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 14px}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda svg{width:14px;height:14px;display:inline-block}
+svg .b{fill:var(--teal)}
+svg .b.fuera{fill:var(--barra2)}
+svg .b.par{fill:url(#rayas);stroke:var(--teal);stroke-width:1.5;stroke-dasharray:4 3}
+svg .b.par.fuera{fill:url(#rayasFuera);stroke:var(--mut)}
+svg .rayas line{stroke:var(--teal);stroke-width:3}
+svg .rayasF line{stroke:var(--barra2);stroke-width:3}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .cero{stroke:var(--mut);stroke-width:1}
+svg .ej{fill:var(--mut);font-size:11px}
+svg .ej.anio{font-weight:800;fill:var(--ink)}
+svg .val{fill:var(--ink);font-size:11px;font-weight:700}
+svg .tpar{fill:var(--md);font-size:11px;font-weight:800}
+svg .tsin{fill:var(--hi);font-size:11px;font-weight:800}
+details.tabla{margin-top:10px}
+details.tabla summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal2)}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 12px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{border-top:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+td.nota{text-align:left;color:var(--md);font-size:13px;font-weight:700}
+tr.sel td{background:var(--tealbg)}
+/* tops */
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.panel h3{font-size:17px;letter-spacing:-.01em}
+.panel h3 small{display:block;font-size:13px;font-weight:600;color:var(--mut);letter-spacing:0}
+ol.rank{list-style:none;margin-top:8px}
+ol.rank li{display:grid;grid-template-columns:22px minmax(0,1fr) auto 54px;column-gap:8px;align-items:baseline;padding:7px 0 6px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+ol.rank li:first-child{border-top:0}
+.rank .pos{color:var(--mut);font-weight:800;font-size:12px}
+.rank .nom{overflow-wrap:anywhere;line-height:1.3}
+.rank .nom.sin{color:var(--md);font-weight:700}
+.rank .mon{font-weight:700;text-align:right;white-space:nowrap}
+.rank .pct{text-align:right;color:var(--mut);font-size:13px;white-space:nowrap}
+.rank svg{grid-column:2 / -1;width:100%;height:5px;margin-top:5px;display:block}
+.rank svg .f{fill:var(--lobg)}
+.rank svg .r{fill:var(--teal)}
+.resto{font-size:13px;color:var(--mut);margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.nada{font-size:14px;color:var(--mut);margin-top:8px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+details.reglas{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:15px}
+details.reglas summary{cursor:pointer;font-weight:800}
+details.reglas h3{font-size:16px;margin-top:14px}
+details.reglas ul{margin:6px 0 0 20px}
+details.reglas li{margin-top:4px}
+details.reglas code{font:13px ui-monospace,Consolas,monospace;background:var(--lobg);border-radius:6px;padding:1px 5px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer a{color:var(--teal2);font-weight:700}
+@media (max-width:600px){
+  .wrap{padding:20px 12px 44px}
+  h2 small{display:block;margin-top:2px}
+  .kpi .v{font-size:24px}
+  .pill{padding:7px 11px;font-size:13px;flex:1 1 140px}
+  .dos{grid-template-columns:minmax(0,1fr)}
+  .panel{padding:12px 12px}
+  ol.rank li{grid-template-columns:20px minmax(0,1fr) auto 46px;column-gap:6px;font-size:13px}
+  th,td{padding:7px 8px;font-size:13px}
+  .grafico{padding:12px 8px 8px}
+}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#ccc;--teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;
+    --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;--win:#047857;--winbg:#ECFDF5;--barra2:#99F6E4}
+  body{font-size:11px}
+  .wrap{max-width:none;padding:0}
+  .priv,.drop,.acciones,.arch details,.arch .top button,details.reglas,footer,.aviso .opc,.aviso details,.lead,.pill.off,.pill:not(.on),details.tabla summary{display:none !important}
+  h1{font-size:22px}
+  h1 em{background:none;color:var(--teal2)}
+  h2{font-size:15px;margin:14px 0 6px;break-after:avoid}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi{padding:8px 10px}
+  .kpi .v{font-size:18px}
+  .kpi li{font-size:10px}
+  .dos{grid-template-columns:1fr 1fr;gap:8px}
+  .panel,.kpi,.grafico,.aviso{break-inside:avoid}
+  ol.rank li{font-size:11px;padding:3px 0}
+  .rank .pos,.rank .pct{font-size:11px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="kicker"><a href="../">Hazlo tú</a> · 03</span>
+  <h1>Tablero de ventas: <em>cómo va el mes, sin tablas dinámicas.</em></h1>
+  <p class="lead">Exporta las ventas de tu sistema o de tu planilla a CSV o Excel y arrástralas aquí. Te muestro el mes contra el anterior y contra el año pasado, los productos y clientes que más venden, y te aviso de lo que podría estar mal en el archivo.</p>
+  <div class="priv">🔒 <span><b>Tu archivo no sale de tu computador.</b> Todo se calcula en este navegador: no hay servidor, no se guarda nada y no se envía a ninguna IA.</span></div>
+
+  <div class="drop" id="drop">
+    <p>Arrastra aquí tu archivo de ventas</p>
+    <small>Excel (.xlsx, .xls) o CSV · una fila por línea de venta, con su fecha y su monto</small>
+    <div class="btns">
+      <label class="btn pri" for="file" tabindex="0" id="pick">Elegir archivo</label>
+      <button id="demo" type="button">Probar con ejemplo</button>
+    </div>
+    <p class="descargas">Ejemplo (datos inventados): <a href="ejemplo-ventas.csv" download>ejemplo-ventas.csv</a></p>
+    <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls,.xlsm">
+    <div class="err hidden" id="err"></div>
+  </div>
+
+  <section id="secArchivo" class="hidden">
+    <h2>El archivo <small>· revisa que tomé bien las columnas</small></h2>
+    <p class="demo-nota hidden" id="demoNota">Estás viendo datos de ejemplo, inventados: una distribuidora chica de artículos de oficina y aseo.</p>
+    <div id="archivo"></div>
+  </section>
+
+  <section id="res" class="hidden">
+    <h2>Lo que revisé del archivo <small>· nada se corrige en silencio</small></h2>
+    <div class="avisos" id="avisos"></div>
+
+    <div id="tablero">
+      <h2>Ventas del período</h2>
+      <div class="periodos" id="periodos" role="radiogroup" aria-label="Período"></div>
+      <p class="ptitulo" id="ptitulo"></p>
+      <div class="kpis" id="kpis"></div>
+
+      <h2>Ventas por mes</h2>
+      <div class="grafico">
+        <div class="cab"><span id="unidad"></span><span class="leyenda" id="leyenda"></span></div>
+        <div id="grafico"></div>
+      </div>
+      <details class="tabla" id="detTabla"><summary>Ver la tabla mes a mes</summary><div class="tw"><table id="tablaMeses"></table></div></details>
+
+      <div class="dos">
+        <div class="panel"><h3>Top 10 productos <small id="subProd"></small></h3><div id="topProd"></div></div>
+        <div class="panel"><h3>Top 10 clientes <small id="subCli"></small></h3><div id="topCli"></div></div>
+        <div class="panel"><h3>Por categoría <small id="subCat"></small></h3><div id="porCat"></div></div>
+        <div class="panel"><h3>Por vendedor o sucursal <small id="subVen"></small></h3><div id="porVen"></div></div>
+      </div>
+
+      <div class="acciones">
+        <button class="pri" id="csvMeses" type="button">Descargar resumen por mes (CSV)</button>
+        <button class="pri" id="csvProd" type="button">Descargar productos del período (CSV)</button>
+        <button id="imprimir" type="button">Imprimir</button>
+      </div>
+    </div>
+  </section>
+
+  <details class="reglas">
+    <summary>Cómo leo los números, las fechas y los períodos</summary>
+    <h3>Números</h3>
+    <ul>
+      <li>Quito <code>$</code>, <code>US$</code>, <code>CLP</code>, <code>UF</code>, <code>€</code> y los espacios. Un guion adelante o paréntesis lo hacen negativo.</li>
+      <li>Si hay punto y coma, el que va al final separa los decimales: <code>1.234,5</code> y <code>1,234.50</code> son mil doscientos treinta y cuatro y medio.</li>
+      <li>Si el mismo signo se repite, separa miles: <code>1.234.567</code>.</li>
+      <li><code>12.990</code> o <code>12,990</code> solos son ambiguos. Miro el resto de la columna: si en otra celda la coma separa miles (como <code>3,350.00</code>), leo <code>12,990</code> como doce mil novecientos noventa. Si no hay pistas, uso la forma chilena: el punto separa miles y la coma, decimales. Puedes cambiarlo en «Números».</li>
+      <li>Sin signos: <code>12990</code> es un entero. Un monto vacío o con texto («N/A») no lo leo como 0: te lo aviso.</li>
+    </ul>
+    <h3>Fechas</h3>
+    <ul>
+      <li>Leo <code>11-12-2026</code>, <code>11/12/26</code>, <code>2026-12-11</code>, <code>11-dic-2026</code> y las fechas guardadas como fecha en Excel. Si traen hora, la ignoro.</li>
+      <li><code>2026-12-11</code> (año-mes-día) nunca es ambigua.</li>
+      <li><code>03-04-2026</code> se puede leer de dos formas. Uso la regla chilena, día-mes (3 de abril), salvo que la misma columna traiga fechas que solo se leen como mes-día (<code>04-25-2026</code>) y ninguna que solo se lea como día-mes (<code>25-04-2026</code>). Siempre te digo cuántas había y cómo las leí. Puedes cambiarlo en «Fechas».</li>
+    </ul>
+    <h3>Filas</h3>
+    <ul>
+      <li>Cada fila con datos termina en un solo lugar: se suma, es una repetida que no conté, es de totales, tiene una fecha que no pude leer o no tiene monto. Arriba, en «El archivo», está la cuenta.</li>
+      <li>Una fila de totales o subtotales (alguna celda dice «Total» o «Subtotal» y no tiene fecha o producto) no se suma.</li>
+      <li>Filas repetidas exactas: iguales en todas las columnas. Por defecto cuento cada una una vez y te las muestro; puedes elegir contarlas todas.</li>
+      <li>Montos negativos (devoluciones o notas de crédito): se restan de las ventas y se muestran aparte. No cuentan como líneas de venta ni para el ticket promedio.</li>
+      <li>Monto vacío: si la fila trae cantidad y precio unitario, lo calculo y te lo digo; si no, no la sumo. Si el archivo no tiene columna de monto, uso cantidad × precio unitario en todas.</li>
+      <li>Cliente, categoría o vendedor vacíos se juntan en «Sin cliente», «Sin categoría» o «Sin vendedor».</li>
+    </ul>
+    <h3>Períodos</h3>
+    <ul>
+      <li><b>Mes en curso:</b> si el último dato no es el último día del mes, tomo ese mes como «a medias» y lo comparo con los mismos días del mes anterior y del mismo mes del año anterior (si el mes anterior es más corto, hasta su último día). Puedes decir que está completo.</li>
+      <li><b>Último mes completo:</b> contra el mes anterior y el mismo mes del año anterior.</li>
+      <li><b>Últimos 3 meses:</b> los 3 últimos meses completos (sin el mes en curso), contra los 3 anteriores y los mismos 3 del año anterior.</li>
+      <li><b>Año actual:</b> del 1 de enero al último dato, contra las mismas fechas del año anterior. <b>Todo:</b> el archivo entero, sin comparación.</li>
+      <li>Comparo solo si el archivo trae completo el período con que comparo. Si parte después, o si falta un mes, lo digo en vez de mostrar un porcentaje. Si el archivo parte en los primeros 7 días de un mes, tomo ese mes como completo.</li>
+      <li><b>Ventas</b> = la suma de todas las líneas (las devoluciones restan). <b>Ticket promedio</b> = ventas sin devoluciones ÷ documentos (si hay columna de n.º de documento) o ÷ líneas de venta. El <b>% del total</b> de los tops es sobre las ventas del período.</li>
+    </ul>
+  </details>
+
+  <footer>
+    Hecho por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/" target="_blank" rel="noopener">Gonzalo Rojas Chacón</a> · Serie «<a href="../">Hazlo tú</a>»: herramientas chicas que puedes usar o construir.<br>
+    Código abierto y el prompt para armarte el tuyo: <a href="https://github.com/grojasc/hazlo-tu/tree/main/ventas" target="_blank" rel="noopener">github.com/grojasc/hazlo-tu</a> · Revisa siempre contra el archivo original antes de decidir.
+  </footer>
+</main>
+
+<script src="ventas.js"></script>
+<script>
+'use strict';
+const V = window.Ventas;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const escF = s => esc(s).replace(/\b\d{2}-\d{2}-\d{4}\b/g, f => `<span class="nw">${f}</span>`);   // que una fecha no se corte en dos líneas
+let arch = null;          // { archivo, filas, hojas, hoja, opciones, datos }
+let periodo = null;       // null = el que corresponda (mes en curso o último mes completo)
+let repetidas = 'una';
+let ultimoMes = 'auto';
+let esDemo = false;
+let res = null;
+
+// ------------------------------------------------------------------ lectura del archivo
+function decodificar(buf) {   // Excel en Windows guarda CSV en Windows-1252: si no es UTF-8 válido, se lee así
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+
+let XLSXlib = null;
+function cargarXLSX() {
+  if (XLSXlib) return Promise.resolve(XLSXlib);
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = () => { XLSXlib = window.XLSX; ok(XLSXlib); };
+    s.onerror = () => mal(new Error('No pude cargar el lector de Excel (¿sin internet?). Guarda la planilla como CSV y vuelve a intentarlo.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function leerArchivo(file) {
+  if (/\.(xlsx|xls|xlsm)$/i.test(file.name)) {
+    const X = await cargarXLSX();
+    const libro = X.read(await file.arrayBuffer(), { type: 'array' });
+    const hojas = {};
+    libro.SheetNames.forEach(n => { hojas[n] = X.utils.sheet_to_json(libro.Sheets[n], { header: 1, raw: true, defval: null, blankrows: true }); });
+    // la primera hoja que tenga ventas (a veces la primera es una portada o un resumen)
+    const hoja = libro.SheetNames.find(n => V.leerVentas(hojas[n]).lineas.length) || libro.SheetNames[0];
+    return { hojas, hoja, filas: hojas[hoja] };
+  }
+  return { hojas: null, hoja: null, filas: V.parsearCSV(decodificar(await file.arrayBuffer())) };
+}
+
+async function cargar(file, demo = false) {
+  try {
+    const leido = await leerArchivo(file);
+    arch = { archivo: file.name, ...leido, opciones: {} };
+    esDemo = demo; periodo = null; repetidas = 'una'; ultimoMes = 'auto';
+    actualizar();
+  } catch (e) { mostrarError(`${file.name}: ${e.message || e}`); }
+}
+
+async function agregar(files) {
+  ocultarError();
+  const lista = [...files];
+  if (!lista.length) return;
+  await cargar(lista[0]);
+  if (lista.length > 1) mostrarError(`Leo un archivo a la vez: tomé «${lista[0].name}».`);
+}
+
+async function textoEjemplo() {
+  try { if (location.protocol === 'file:') throw 0; const r = await fetch('ejemplo-ventas.csv'); if (!r.ok) throw 0; return await r.text(); }
+  catch {                                   // abierta sin servidor: uso la copia incluida en ejemplo.js
+    if (!window.EJEMPLO_VENTAS) {
+      await new Promise((ok, mal) => {
+        const s = document.createElement('script');
+        s.src = 'ejemplo.js'; s.onload = ok; s.onerror = () => mal(new Error('No pude abrir el ejemplo.'));
+        document.head.appendChild(s);
+      });
+    }
+    return window.EJEMPLO_VENTAS;
+  }
+}
+
+async function cargarEjemplo(desplazar) {
+  ocultarError();
+  try {
+    const t = await textoEjemplo();
+    await cargar(new File([t], 'ejemplo-ventas.csv', { type: 'text/csv' }), true);
+    if (desplazar) $('#secArchivo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { mostrarError(e.message || String(e)); }
+}
+
+// ------------------------------------------------------------------ procesar y pintar
+const fm = n => V.formatoMonto(n, res ? res.decimales : 0);
+const fn = n => V.formatoNumero(n);
+const fp = (x, signo = true) => V.formatoPorcentaje(x, signo);
+const plural = (n, a, b) => `${fn(n)} ${n === 1 ? a : b}`;
+
+function actualizar() {
+  arch.datos = V.leerVentas(arch.filas, arch.opciones);
+  $('#secArchivo').classList.remove('hidden');
+  $('#demoNota').classList.toggle('hidden', !esDemo);
+  pintarArchivo();
+  pintarResultado();
+}
+
+function pintarArchivo() {
+  const d = arch.datos;
+  const opcionesCol = sel => `<option value="-1">(no tiene)</option>` + d.encabezados.map((h, j) => `<option value="${j}"${sel === j ? ' selected' : ''}>${esc(h || `Columna ${j + 1}`)}</option>`).join('');
+  const campos = V.CAMPOS.map(k => {
+    const falta = (k === 'fecha' && d.mapeo.fecha < 0) || (k === 'monto' && d.faltan.includes('monto'));
+    return `<div class="${falta ? 'falta' : ''}"><label for="m${k}">${V.NOMBRE_CAMPO[k]}</label><select id="m${k}" data-campo="${k}">${opcionesCol(d.mapeo[k])}</select></div>`;
+  }).join('');
+  const op = arch.opciones;
+  const formatoTxt = d.formatos.monto === 'us' ? '1,234.50' : '1.234,5';
+  const ordenTxt = d.fechas.deteccion.orden === 'mdy' ? 'mes-día' : 'día-mes';
+  const hojas = arch.hojas && Object.keys(arch.hojas).length > 1
+    ? `<div><label for="hoja">Hoja</label><select id="hoja" data-hoja="1">${Object.keys(arch.hojas).map(n => `<option${n === arch.hoja ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : '';
+  $('#archivo').innerHTML = `<article class="arch">
+    <div class="top"><b>${esc(arch.archivo)}${arch.hoja ? ` · hoja «${esc(arch.hoja)}»` : ''}</b><button type="button" id="quitar">Quitar</button></div>
+    <div class="meta" id="meta"></div>
+    <div class="cuadra" id="cuadra"></div>
+    <details id="detCols"${matchMedia('(min-width: 700px)').matches || d.faltan.length ? ' open' : ''}><summary>Columnas que tomé</summary>
+      <div class="map">${campos}
+        <div><label for="enc">Encabezado en la fila</label><input type="number" id="enc" min="1" max="${arch.filas.length}" value="${d.filaEncabezado + 1}" data-enc="1"></div>
+        <div><label for="formato">Números</label><select id="formato" data-formato="1">
+          <option value="auto"${!op.formato || op.formato === 'auto' ? ' selected' : ''}>Auto (${formatoTxt})</option>
+          <option value="cl"${op.formato === 'cl' ? ' selected' : ''}>1.234,5 (Chile)</option>
+          <option value="us"${op.formato === 'us' ? ' selected' : ''}>1,234.50</option></select></div>
+        <div><label for="fechas">Fechas</label><select id="fechas" data-fechas="1">
+          <option value="auto"${!op.ordenFechas || op.ordenFechas === 'auto' ? ' selected' : ''}>Auto (${ordenTxt})</option>
+          <option value="dmy"${op.ordenFechas === 'dmy' ? ' selected' : ''}>Día-mes (03-04 = 3 de abril)</option>
+          <option value="mdy"${op.ordenFechas === 'mdy' ? ' selected' : ''}>Mes-día (03-04 = 4 de marzo)</option></select></div>
+        ${hojas}
+      </div>
+      <p class="nota">Si tu archivo trae neto y total con IVA, elige en «Monto de la línea» cuál quieres sumar. «N.º de documento» (factura, boleta, folio) sirve para el ticket promedio; si no lo tiene, uso las líneas.</p>
+    </details>
+  </article>`;
+}
+
+function pintarCuadra() {
+  const c = res.conteo;
+  if (!c.filas) { $('#cuadra').textContent = ''; return; }
+  const partes = [`<b>${plural(c.usadas, 'sumada', 'sumadas')}</b>`];
+  if (c.repetidasQuitadas) partes.push(plural(c.repetidasQuitadas, 'repetida que no conté', 'repetidas que no conté'));
+  if (c.totales) partes.push(plural(c.totales, 'de totales', 'de totales'));
+  if (c.fechaMala) partes.push(plural(c.fechaMala, 'con fecha ilegible', 'con fecha ilegible'));
+  if (c.sinMonto) partes.push(plural(c.sinMonto, 'sin monto', 'sin monto'));
+  $('#cuadra').innerHTML = `${plural(c.filas, 'fila con datos', 'filas con datos')}: ${partes.join(' · ')}.`;
+}
+
+function pintarResultado() {
+  res = V.analizar(arch.datos, { periodo, repetidas, ultimoMes });
+  window.__resultado = res;
+  $('#res').classList.remove('hidden');
+  $('#meta').textContent = res.vacio ? 'No encontré líneas de venta que pueda sumar.'
+    : `Del ${V.fechaCorta(res.primera)} al ${V.fechaCorta(res.ultima)} · ${plural(res.meses.length, 'mes', 'meses')}`;
+  pintarCuadra();
+  pintarAvisos();
+  $('#tablero').classList.toggle('hidden', res.vacio);
+  if (res.vacio) return;
+  periodo = res.periodo;
+  pintarPeriodos();
+  pintarTarjetas();
+  pintarGrafico();
+  pintarTablaMeses();
+  pintarTops();
+}
+
+function pintarAvisos() {
+  const control = a => {
+    if (a.tipo === 'repetidas') {
+      return `<div class="opc" role="radiogroup" aria-label="Filas repetidas">
+        <label><input type="radio" name="rep" value="una"${repetidas === 'una' ? ' checked' : ''}> Contar cada una una sola vez</label>
+        <label><input type="radio" name="rep" value="todas"${repetidas === 'todas' ? ' checked' : ''}> Contarlas todas las veces</label></div>`;
+    }
+    if (a.tipo === 'ultimoMes') {
+      return `<div class="opc"><label for="ultMes">El último mes está:</label><select id="ultMes">
+        <option value="auto"${ultimoMes !== 'completo' ? ' selected' : ''}>a medias (del 1 al ${a.hastaDia})</option>
+        <option value="completo"${ultimoMes === 'completo' ? ' selected' : ''}>completo</option></select></div>`;
+    }
+    return '';
+  };
+  const filas = a => {
+    if (!a.filas.length) return '';
+    const max = 300;
+    const items = a.filas.slice(0, max).map(f => `<li><b>Fila ${f.fila}</b>${esc(f.texto)}</li>`).join('');
+    const mas = a.filas.length > max ? `<li>… y ${fn(a.filas.length - max)} más.</li>` : '';
+    return `<details><summary>Ver ${a.filas.length === 1 ? 'la fila' : `las ${fn(a.filas.length)} filas`}</summary><ul>${items}${mas}</ul></details>`;
+  };
+  $('#avisos').innerHTML = res.avisos.map(a => `<div class="aviso ${a.nivel}" data-tipo="${a.tipo}"><p>${escF(a.texto)}</p>${control(a)}${filas(a)}</div>`).join('')
+    || '<div class="aviso baja"><p>No encontré nada raro: ni filas repetidas, ni totales, ni fechas o montos que no pudiera leer.</p></div>';
+}
+
+function pintarPeriodos() {
+  $('#periodos').innerHTML = res.opcionesPeriodo.map(o => `<label class="pill${o.clave === res.periodo ? ' on' : ''}${o.disponible ? '' : ' off'}">
+      <input type="radio" name="periodo" value="${o.clave}"${o.clave === res.periodo ? ' checked' : ''}${o.disponible ? '' : ' disabled'}>
+      <span>${esc(o.nombre)}</span><small>${esc(o.disponible ? o.corta : o.motivo)}</small></label>`).join('');
+  const r = res.rango;
+  const cmp = res.comparaciones.length === 2 ? (res.periodo === 'mesEnCurso' ? 'Comparo con los mismos días del mes anterior y del año anterior.' : 'Comparo con el período anterior y con el mismo período del año anterior.')
+    : res.comparaciones.length === 1 ? 'Comparo con las mismas fechas del año anterior.' : 'Es el archivo entero: no hay período anterior con qué comparar.';
+  $('#ptitulo').innerHTML = `<b>${esc(r.nombre)}: ${esc(r.etiqueta)}.</b> ${cmp}${r.nota ? `<span class="ojo">${escF(r.nota)}</span>` : ''}`;
+}
+
+function lineaComparacion(c, campo, formato) {
+  if (!c.disponible) return `<li><span class="d">sin datos</span> vs <b>${esc(V.etiquetaCorta(c.desde, c.hasta))}</b>: ${escF(c.motivo)}.</li>`;
+  const v = c.variacion[campo];
+  const clase = v === null ? '' : v > 0.0005 ? 'up' : v < -0.0005 ? 'down' : '';
+  return `<li><span class="d ${clase}">${fp(v)}</span> vs <b>${esc(V.etiquetaCorta(c.desde, c.hasta))}</b> <span class="base">(${formato(c.metricas[campo])})</span>${c.nota ? ` · ${escF(c.nota)}` : ''}</li>`;
+}
+
+function pintarTarjetas() {
+  const k = res.actual;
+  const cmps = (campo, formato) => res.comparaciones.length ? `<ul>${res.comparaciones.map(c => lineaComparacion(c, campo, formato)).join('')}</ul>` : '';
+  const pctDev = k.brutas > 0 && k.devoluciones ? `${fp(-k.devoluciones / k.brutas, false)} de las ventas sin devoluciones` : '';
+  $('#kpis').innerHTML = `
+    <div class="kpi"><div class="n">Ventas</div><div class="v">${fm(k.ventas)}</div><div class="s">suma de las líneas, ya restadas las devoluciones</div>${cmps('ventas', fm)}</div>
+    <div class="kpi"><div class="n">Líneas de venta</div><div class="v">${fn(k.lineas)}</div><div class="s">filas sumadas, sin contar devoluciones</div>${cmps('lineas', fn)}</div>
+    <div class="kpi"><div class="n">Ticket promedio</div><div class="v">${fm(k.ticket)}</div><div class="s">${res.conDocumento ? `ventas sin devoluciones ÷ ${plural(k.documentos, 'documento', 'documentos')}` : 'ventas sin devoluciones ÷ líneas (no hay columna de n.º de documento)'}</div>${cmps('ticket', fm)}</div>
+    <div class="kpi"><div class="n">Devoluciones</div><div class="v">${fm(k.devoluciones)}</div><div class="s">${k.lineasDevolucion ? `${plural(k.lineasDevolucion, 'línea', 'líneas')} con monto negativo${pctDev ? `: ${pctDev}` : ''}. Ya están restadas de las ventas.` : 'Ninguna línea con monto negativo en este período.'}</div></div>`;
+}
+
+// ------------------------------------------------------------------ gráfico (SVG hecho a mano)
+const enPeriodo = mes => mes >= res.rango.desde.slice(0, 7) && mes <= res.rango.hasta.slice(0, 7);
+function escala(max) {
+  if (max >= 1e6) return { div: 1e6, nombre: 'millones de pesos' };
+  if (max >= 1e4) return { div: 1e3, nombre: 'miles de pesos' };
+  return { div: 1, nombre: 'pesos' };
+}
+function pasoRedondo(bruto) {
+  if (!(bruto > 0)) return 1;
+  const p = 10 ** Math.floor(Math.log10(bruto)), f = bruto / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+const corto = (v, div) => { const d = Math.abs(v / div) >= 100 ? 0 : 1; return (v / div).toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const tituloMes = m => `${V.nombreMes(m.mes)}: ${fm(m.ventas)}${m.parcial ? ` (a medias: del 1 al ${m.hastaDia})` : ''}${m.sinDatos ? ' (sin datos)' : ''}${m.desdeDia ? ` (desde el día ${m.desdeDia})` : ''}`;
+const defs = '<defs><pattern id="rayas" class="rayas" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern>'
+  + '<pattern id="rayasFuera" class="rayasF" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern></defs>';
+
+function svgColumnas(meses, W) {
+  const H = 290, m = { l: 40, r: 6, t: 34, b: 46 };
+  const maxV = Math.max(0, ...meses.map(x => x.ventas)), minV = Math.min(0, ...meses.map(x => x.ventas));
+  const e = escala(Math.max(maxV, -minV));
+  const paso = pasoRedondo((maxV - minV) / e.div / 4);
+  const arriba = Math.max(paso, Math.ceil(maxV / e.div / paso) * paso), abajo = Math.floor(minV / e.div / paso) * paso;
+  const y = v => m.t + (arriba - v / e.div) / (arriba - abajo) * (H - m.t - m.b);
+  const cw = (W - m.l - m.r) / meses.length, bw = Math.min(54, cw * 0.66);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Ventas por mes, en ${e.nombre}">${defs}`;
+  for (let t = abajo; t <= arriba + paso / 1000; t += paso) {
+    s += `<line class="${Math.abs(t) < paso / 1000 ? 'cero' : 'grid'}" x1="${m.l}" x2="${W - m.r}" y1="${y(t * e.div).toFixed(1)}" y2="${y(t * e.div).toFixed(1)}"/>`;
+    s += `<text class="ej" x="${m.l - 6}" y="${(y(t * e.div) + 4).toFixed(1)}" text-anchor="end">${(Math.round(t * 1000) / 1000).toLocaleString('es-CL')}</text>`;
+  }
+  const valores = cw >= 40;
+  meses.forEach((x, i) => {
+    const cx = m.l + i * cw + cw / 2, x0 = cx - bw / 2;
+    const y0 = y(0), y1 = y(x.ventas);
+    const clase = `b${enPeriodo(x.mes) ? '' : ' fuera'}${x.parcial ? ' par' : ''}`;
+    s += `<g><title>${esc(tituloMes(x))}</title><rect class="${clase}" x="${x0.toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(Math.abs(y1 - y0), x.sinDatos ? 0 : 1).toFixed(1)}" rx="3"/></g>`;
+    const top = Math.min(y0, y1);
+    if (valores && !x.sinDatos) s += `<text class="val" x="${cx.toFixed(1)}" y="${(top - 6).toFixed(1)}" text-anchor="middle">${corto(x.ventas, e.div)}</text>`;
+    if (x.parcial) s += `<text class="tpar" x="${cx.toFixed(1)}" y="${(top - (valores ? 20 : 6)).toFixed(1)}" text-anchor="middle">${cw >= 46 ? 'a medias' : '½'}</text>`;
+    if (x.sinDatos) s += `<text class="tsin" x="${cx.toFixed(1)}" y="${(y0 - 6).toFixed(1)}" text-anchor="middle">sin datos</text>`;
+    const [a, mm] = x.mes.split('-').map(Number);
+    s += `<text class="ej" x="${cx.toFixed(1)}" y="${H - m.b + 16}" text-anchor="middle">${V.mesCorto(x.mes)}</text>`;
+    if (mm === 1 || i === 0) s += `<text class="ej anio" x="${cx.toFixed(1)}" y="${H - m.b + 31}" text-anchor="middle">${a}</text>`;
+  });
+  return { svg: s + '</svg>', unidad: e.nombre };
+}
+
+function svgFilas(meses, W) {
+  const fila = 26, m = { l: 74, r: 46, t: 2, b: 2 };
+  const H = m.t + meses.length * fila + m.b;
+  const maxV = Math.max(0, ...meses.map(x => x.ventas)), minV = Math.min(0, ...meses.map(x => x.ventas));
+  const e = escala(Math.max(maxV, -minV));
+  const x = v => m.l + (v - minV) / ((maxV - minV) || 1) * (W - m.l - m.r);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Ventas por mes, en ${e.nombre}">${defs}`;
+  s += `<line class="cero" x1="${x(0).toFixed(1)}" x2="${x(0).toFixed(1)}" y1="${m.t}" y2="${H - m.b}"/>`;
+  meses.forEach((d, i) => {
+    const yc = m.t + i * fila + fila / 2;
+    const x0 = x(0), x1 = x(d.ventas);
+    const clase = `b${enPeriodo(d.mes) ? '' : ' fuera'}${d.parcial ? ' par' : ''}`;
+    const [a] = d.mes.split('-');
+    s += `<text class="ej${d.mes.endsWith('-01') ? ' anio' : ''}" x="${m.l - 8}" y="${(yc + (d.parcial || d.sinDatos ? -2 : 4)).toFixed(1)}" text-anchor="end">${V.mesCorto(d.mes)} ${a}</text>`;
+    if (d.parcial) s += `<text class="tpar" x="${m.l - 8}" y="${(yc + 10).toFixed(1)}" text-anchor="end">a medias</text>`;
+    if (d.sinDatos) s += `<text class="tsin" x="${m.l - 8}" y="${(yc + 10).toFixed(1)}" text-anchor="end">sin datos</text>`;
+    s += `<g><title>${esc(tituloMes(d))}</title><rect class="${clase}" x="${Math.min(x0, x1).toFixed(1)}" y="${(yc - 8).toFixed(1)}" width="${Math.max(Math.abs(x1 - x0), d.sinDatos ? 0 : 1).toFixed(1)}" height="16" rx="3"/></g>`;
+    if (!d.sinDatos) s += `<text class="val" x="${(Math.max(x0, x1) + 5).toFixed(1)}" y="${(yc + 4).toFixed(1)}">${corto(d.ventas, e.div)}</text>`;
+  });
+  return { svg: s + '</svg>', unidad: e.nombre };
+}
+
+function pintarGrafico() {
+  if (!res || res.vacio) return;
+  const caja = $('#grafico');
+  const W = Math.max(260, Math.floor(caja.clientWidth || 600));
+  const { svg, unidad } = W < 560 ? svgFilas(res.meses, W) : svgColumnas(res.meses, W);
+  caja.innerHTML = svg;
+  $('#unidad').textContent = `En ${unidad}. Ventas ya restadas las devoluciones.`;
+  const muestra = cls => `<svg viewBox="0 0 14 14" aria-hidden="true"><rect class="${cls}" x="1" y="1" width="12" height="12" rx="2"/></svg>`;
+  const hayParcial = res.meses.some(m => m.parcial);
+  $('#leyenda').innerHTML = `<span>${muestra('b')} en el período elegido</span><span>${muestra('b fuera')} fuera del período</span>`
+    + (hayParcial ? `<span><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-dasharray="3 2"/></svg> mes a medias (rayado)</span>` : '');
+}
+
+function pintarTablaMeses() {
+  const doc = res.conDocumento;
+  const enc = `<thead><tr><th>Mes</th><th>Ventas</th><th>Devoluciones</th><th>Líneas</th>${doc ? '<th>Documentos</th>' : ''}<th>Ticket</th><th>Nota</th></tr></thead>`;
+  const filas = res.meses.map(m => `<tr${enPeriodo(m.mes) ? ' class="sel"' : ''}><td>${esc(V.nombreMes(m.mes))}</td><td>${fm(m.ventas)}</td><td>${m.devoluciones ? fm(m.devoluciones) : '—'}</td><td>${fn(m.lineas)}</td>${doc ? `<td>${fn(m.documentos)}</td>` : ''}<td>${fm(m.ticket)}</td><td class="nota">${m.parcial ? `a medias: del 1 al ${m.hastaDia}` : m.sinDatos ? 'sin datos' : m.desdeDia ? `desde el día ${m.desdeDia}` : ''}</td></tr>`).join('');
+  $('#tablaMeses').innerHTML = enc + `<tbody>${filas}</tbody>`;
+}
+
+function rankingHTML(rk, nombreCol) {
+  if (!rk) return `<p class="nada">No encontré la columna de ${nombreCol}. Si tu archivo la tiene, elígela en «Columnas que tomé».</p>`;
+  if (!rk.filas.length) return '<p class="nada">No hay ventas en este período.</p>';
+  const max = Math.max(1, ...rk.top.map(x => Math.abs(x.ventas)));
+  const items = rk.top.map((x, i) => `<li><span class="pos">${i + 1}</span><span class="nom${x.vacio ? ' sin' : ''}">${esc(x.nombre)}</span><span class="mon">${fm(x.ventas)}</span><span class="pct">${x.pct === null ? '—' : fp(x.pct, false)}</span>`
+    + `<svg viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true"><rect class="f" width="100" height="5" rx="2.5"/><rect class="r" width="${(Math.max(0, x.ventas) / max * 100).toFixed(2)}" height="5" rx="2.5"/></svg></li>`).join('');
+  const resto = rk.resto.n ? `<p class="resto">Y ${plural(rk.resto.n, 'más', 'más')}: ${fm(rk.resto.ventas)} (${rk.resto.pct === null ? '—' : fp(rk.resto.pct, false)}).</p>` : '';
+  return `<ol class="rank">${items}</ol>${resto}`;
+}
+
+function pintarTops() {
+  const sub = rk => rk ? `${esc(res.rango.etiqueta)} · % del total de ${fm(res.actual.ventas)}${rk.filas.length > V.TOP ? ` · ${fn(rk.filas.length)} en total` : ''}` : '';
+  $('#topProd').innerHTML = rankingHTML(res.productos, 'producto'); $('#subProd').innerHTML = sub(res.productos);
+  $('#topCli').innerHTML = rankingHTML(res.clientes, 'cliente'); $('#subCli').innerHTML = sub(res.clientes);
+  $('#porCat').innerHTML = rankingHTML(res.categorias, 'categoría'); $('#subCat').innerHTML = sub(res.categorias);
+  $('#porVen').innerHTML = rankingHTML(res.vendedores, 'vendedor o sucursal'); $('#subVen').innerHTML = sub(res.vendedores);
+}
+
+function mostrarError(m) { const e = $('#err'); e.textContent = m; e.classList.remove('hidden'); }
+function ocultarError() { $('#err').classList.add('hidden'); }
+
+// ------------------------------------------------------------------ eventos
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) agregar(e.dataTransfer.files); });
+$('#file').addEventListener('change', e => { if (e.target.files.length) agregar(e.target.files); e.target.value = ''; });
+$('#pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#demo').addEventListener('click', () => cargarEjemplo(true));
+
+let pintando = false;   // al redibujar se quita el campo con el foco y el navegador puede lanzar otro «change»: se ignora
+$('#archivo').addEventListener('change', e => {
+  const t = e.target;
+  if (!arch || pintando) return;
+  if (t.dataset.campo) arch.opciones.mapeo = { ...arch.datos.mapeo, [t.dataset.campo]: +t.value };
+  else if (t.dataset.enc) { const n = parseInt(t.value, 10); if (n >= 1 && n <= arch.filas.length) { arch.opciones.filaEncabezado = n - 1; arch.opciones.mapeo = {}; } }
+  else if (t.dataset.formato) arch.opciones.formato = t.value;
+  else if (t.dataset.fechas) arch.opciones.ordenFechas = t.value;
+  else if (t.dataset.hoja) { arch.hoja = t.value; arch.filas = arch.hojas[t.value]; arch.opciones = {}; }
+  const abierto = $('#detCols') && $('#detCols').open;
+  pintando = true;
+  try { actualizar(); } finally { pintando = false; }
+  if (abierto) $('#detCols').open = true;
+});
+$('#archivo').addEventListener('click', e => {
+  if (!e.target.closest('#quitar')) return;
+  arch = null; res = null; esDemo = false;
+  $('#secArchivo').classList.add('hidden'); $('#res').classList.add('hidden');
+});
+$('#avisos').addEventListener('change', e => {
+  if (e.target.name === 'rep') repetidas = e.target.value;
+  else if (e.target.id === 'ultMes') ultimoMes = e.target.value;
+  else return;
+  pintarResultado();
+});
+$('#periodos').addEventListener('change', e => { if (e.target.name === 'periodo') { periodo = e.target.value; pintarResultado(); } });
+
+function descargar(nombre, contenido) {
+  const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#csvMeses').addEventListener('click', () => { if (res && !res.vacio) descargar('ventas-por-mes.csv', V.csvMeses(res)); });
+$('#csvProd').addEventListener('click', () => { if (res && !res.vacio) descargar(`productos-${res.rango.desde}-a-${res.rango.hasta}.csv`, V.csvProductos(res)); });
+$('#imprimir').addEventListener('click', () => window.print());
+
+let espera = null, anchoAnterior = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(espera);
+  espera = setTimeout(() => { const w = $('#grafico').clientWidth; if (w !== anchoAnterior) { anchoAnterior = w; pintarGrafico(); } }, 120);
+});
+
+if (new URLSearchParams(location.search).get('demo') === '1') cargarEjemplo(false);
+</script>
+</body>
+</html>
