@@ -18,3 +18,5 @@ Problema cotidiano: te llegan 3 cotizaciones en Excel o CSV con columnas distint
 - `cotizaciones/README.md` con esta estructura (úsala también como plantilla en `PLANTILLA-HERRAMIENTA.md` en la raíz): Qué resuelve · Úsala (enlace grojasc.github.io/hazlo-tu/cotizaciones/) · Cómo la armé (qué IA, el pedido exacto) · Cómo revisar que está bien (3–4 chequeos concretos que cualquiera puede hacer) · Límites · Privacidad.
 - Capturas con Chrome headless (`--headless=new --screenshot --window-size=1280,1600` y 390×844) de la portada nueva y de `cotizaciones/?demo=1`, y una página de prompt. Guárdalas en `..\preview-hazlo\` (fuera del repo). Míralas tú mismo y corrige lo que se vea mal (cortes, desbordes, textos encimados).
 ```
+
+Después hubo un segundo pedido, al ver el resultado: el total sumaba cantidades distintas (un proveedor cotizó 12 rollos de cinta y los otros 24), y eso hacía ver más caros a los otros dos sin serlo. Se pidió que el total compare a todos con la misma cantidad por ítem (por defecto, la más repetida; si hay empate, la mayor), con un selector para elegir la cantidad de un proveedor y un aviso en cada fila donde la cantidad cotizada sea distinta.
