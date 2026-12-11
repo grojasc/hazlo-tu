@@ -50,7 +50,7 @@ Los ajustes (consumo, días de seguridad, días a cubrir y plazo si la planilla 
     - En el celular, la lista de 42 productos era muy larga. Ahora parte mostrando lo que hay que pedir, si hay algo, y al imprimir salen todos.
     - Sin salidas, aparecían un «Pedir ya» y un «Sin movimiento» en 0 que no se pueden saber.
 
-**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte la tuya. Todavía no se prueba «en frío»; cuando se pruebe, lo que pase quedará anotado ahí.
+**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte la tuya. Lo que pasó al probarlo «en frío» está anotado ahí, tal cual.
 
 ## Cómo revisar que está bien
 
@@ -68,6 +68,8 @@ Los ajustes (consumo, días de seguridad, días a cubrir y plazo si la planilla 
 - La fecha de cálculo es la última de tus salidas, no hoy. Si tu stock es de otro día, cámbiala en «Calcular al».
 - Unidades: solo pasa de una a otra cuando el envase dice cuántas trae («caja de 12» contra unidad). «Caja» sola y «caja de 12» las toma como lo mismo. Lo que no puede pasar (caja contra kilo) no lo cuenta y lo avisa.
 - Si un código se repite en el inventario, usa la primera fila. Si son bodegas distintas, súmalas antes.
+- El stock negativo lo calcula como 0 y lo avisa: no pide de más para tapar el error de la planilla.
+- Si tu planilla trae stock mínimo, un producto bajo ese mínimo pasa a «Pedir pronto» aunque todavía esté sobre el punto de pedido.
 - El pico se avisa, no se corrige: decides tú. La regla es una semana con el 40 % o más de lo que salió en 90 días y 3 veces o más el promedio de las otras semanas, en un producto que salió en al menos 3 semanas.
 - Sin las salidas no sabe cuánto se consume: solo compara con el stock mínimo de tu planilla, y sin mínimo marca el producto como «Sin datos».
 - Lee los números a la chilena (1.200 es mil doscientos) y las fechas día-mes-año, salvo que el archivo muestre que van de otra forma. Puedes cambiarlo en «Números» y «Fechas».

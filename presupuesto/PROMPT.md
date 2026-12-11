@@ -29,4 +29,32 @@ Después, pídele cambios en el mismo chat. Algunos que sirven:
 
 Este revisor mira cómo está armado el Excel, no si los números tienen sentido. Para revisar los supuestos, los escenarios y qué cambia respecto de 2026, usa los pedidos de [Presupuesto 2027: 5 revisiones con IA](../prompts/presupuesto-2027.html).
 
-[pendiente: prueba en frío]
+## Cómo la probé
+
+El 11 de diciembre de 2026 pegué el pedido de arriba, tal cual, en Claude Code (la versión de terminal, 2.1.341) con el modelo que trae por defecto, Claude Opus 5.5. Lo corrí en una carpeta vacía y sin herramientas, para que contestara solo con texto, como en un chat. No lo probé en ChatGPT, en Gemini ni en la vista previa del chat (Artefactos o Canvas).
+
+**Qué entregó.** Después de 36 minutos, el código en 5 partes:
+- La primera respuesta se cortó a mitad del archivo y siguió en un segundo mensaje, con la instrucción de borrar la última línea cortada y pegar las otras 4 partes en orden.
+- Las uní así, sin cambiarles nada más, y el archivo quedó completo. No carga nada de internet.
+- Contestó en inglés, aunque el pedido iba en español. La página sí quedó en español.
+- Avisó que nunca la había abierto en un navegador.
+
+**Qué pasó al usarla** (en Chrome, con clics y archivos simulados por un script):
+
+- **Con su propio botón de ejemplo, funcionó.** Mostró lo que prometió: 9 hallazgos para sus 8 errores puestos a propósito, cada uno en la celda que dijo.
+- **Con el presupuesto de ejemplo de esta carpeta, encontró 7 de los 8 errores:**
+  - el total que deja fuera diciembre;
+  - el número escrito encima de una fórmula;
+  - la comisión que apunta a otra fila;
+  - el 1,03 escrito dentro de una fórmula;
+  - «Junio» repetido;
+  - el #¡DIV/0!;
+  - el supuesto que nadie usa.
+- **No vio que el «Total gastos» de la hoja Resumen (131.000.000) no calza con el de la hoja Gastos (133.450.340).** Esa fila del Resumen trae dos números, el total y el porcentaje, y su revisión solo compara las filas que traen uno.
+- **Marcó como error 3 fórmulas que están bien, con prioridad alta y arriba de la lista.** Desde julio, el precio de la mantención lleva un reajuste que está en los supuestos. La página propuso volver a la fórmula de junio: si le haces caso, el ingreso de julio baja de 8.528.400 a 8.280.000, y lo mismo pasa en agosto y septiembre. Además decía que el resto de la fila sigue la fórmula antigua, y no es así.
+- **Esta carpeta, con el mismo archivo, marca los 8 errores y nada más.**
+- **Con un CSV**, avisó que no sirve porque no guarda fórmulas.
+- **No modificó el archivo**: tiene el mismo hash antes y después. **«Descargar hallazgos»** generó el CSV.
+- **En el celular** la página no se sale de la pantalla; la hoja se desliza por dentro.
+
+No revisé cómo se imprime ni la probé con un archivo guardado desde Excel.

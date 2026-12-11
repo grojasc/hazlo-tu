@@ -21,4 +21,31 @@ Después, pídele cambios en el mismo chat. Algunos que sirven:
 - «Que me deje marcar lo que ya pedí y todavía no llega, para que no salga de nuevo en el pedido.»
 - «Hazlo como un Apps Script para Google Sheets que pinte el semáforo en mi hoja y me mande un correo con los "Pedir ya".»
 
-[pendiente: prueba en frío]
+## Cómo la probé
+
+El 11 de diciembre de 2026 pegué el pedido de arriba, tal cual, en Claude Code (la versión de terminal, 2.1.341) con el modelo que trae por defecto, Claude Opus 5.5. Lo corrí en una carpeta vacía y sin herramientas, para que contestara solo con texto, como en un chat. No lo probé en ChatGPT, en Gemini ni en la vista previa del chat (Artefactos o Canvas).
+
+**Qué entregó.** Una sola respuesta, después de 22 minutos: un archivo HTML completo que no carga nada de internet y lee los .xlsx sin librerías externas. Avisó que no lo había abierto en un navegador y que había calculado a mano los números del ejemplo. Guardé el archivo sin cambiarle nada.
+
+La primera vez que lo corrí, ese mismo día, la respuesta llegó en dos partes que había que unir a mano. No guardé la primera parte, así que lo corrí de nuevo.
+
+**Qué pasó al usarla** (en Chrome, con clics y archivos simulados por un script):
+
+- **Con su propio botón de ejemplo, funcionó.** Dio lo mismo que había calculado a mano: 5 «Pedir ya», 4 «Pedir pronto», 6 OK y 2 «Sin movimiento», las 9 cantidades del pedido y sus 7 avisos.
+- **Con el inventario y las salidas de ejemplo de esta carpeta, también funcionó.** Reconoció las columnas, aunque el inventario trae un título sobre los encabezados. Avisó de todo lo sembrado:
+  - el stock negativo;
+  - el código que no está en el inventario;
+  - las salidas en unidades de un producto que se lleva por caja de 12;
+  - los 5 productos sin plazo (usó 7 días y lo dijo);
+  - la semana con pico de los vasos.
+
+  Para el código que no está, propuso dos productos que no se parecen: bolsas o lavaloza, para una cera. Aclaró que no lo asumía.
+- **El resultado no es igual al de esta carpeta: 5 / 5 / 31 / 1 contra 5 / 7 / 29 / 1.** Recalculé las dos en Python y las cuentas de ambas están bien. La diferencia está en tres decisiones:
+  - **Stock negativo.** Calcula con −4 y pide 40 bolsas. Esta carpeta lo toma como 0 y pide 36.
+  - **Stock mínimo.** Esta carpeta pasa a «Pedir pronto» lo que está bajo el mínimo de tu planilla (el desodorante). La prueba en frío solo lo avisa.
+  - **Unidades distintas.** No suma las 30 unidades de lápiz que salieron sueltas: te pide la equivalencia. Esta carpeta las convierte a 2,5 cajas y el lápiz pasa a «Pedir pronto». Aquí está mejor esta carpeta, porque lo que salió, salió.
+- **Excel.** Leyó un .xlsx de inventario y uno de salidas, y dio lo mismo que con los CSV. No deja elegir la hoja: con un Excel de tres hojas, en las salidas tomó la del inventario y avisó que faltaban columnas.
+- **«Descargar CSV»** generó el pedido por proveedor.
+- **En el celular** la página no se sale de la pantalla. La tabla tiene 15 columnas, así que «Pedir» solo se ve deslizando hacia el lado.
+
+No revisé cómo se imprime ni la probé con un archivo guardado desde Excel.

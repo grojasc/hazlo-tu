@@ -47,7 +47,7 @@ Como `Gastos!H4` dice «Junio» (error 5), la página llama «Junio» a toda la 
 
   La consola quedó sin errores. El libro sin resultados guardados destapó dos fallas, ya corregidas: la página se saltaba esas fórmulas y el lector de las pruebas las leía como 0.
 
-**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte el tuyo. Todavía no se prueba «en frío»: cuando se pruebe, lo que pase se anota ahí, tal cual.
+**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte el tuyo. Lo que pasó al probarlo «en frío» está anotado ahí, tal cual.
 
 ## Cómo revisar que está bien
 

@@ -28,7 +28,7 @@ Arrastras el archivo y la página arma el tablero: ventas, líneas y ticket prom
 - La página se revisó en Chrome sin ventana (con Playwright y eventos simulados). En tamaño computador (1280): con `?demo=1`; eligiendo el CSV con el botón y arrastrándolo; con un Excel de prueba con la tabla en la segunda hoja, fechas guardadas como fecha y montos como números (los 15 meses dieron lo mismo que con el CSV); con cada período; contando o no las repetidas; marcando el último mes como completo; cambiando columnas, «Números», «Fechas» y «Encabezado en la fila»; bajando los dos CSV; en modo oscuro, en vista de impresión y abierta desde el computador, sin servidor. En tamaño celular (390): con `?demo=1`, eligiendo el CSV con el botón, cambiando una columna, el período y las repetidas, y bajando el resumen por mes. No hubo errores en la consola ni partes que se salieran de la pantalla.
 - Al revisarla se corrigieron dos cosas. Cambiar «Encabezado en la fila» podía redibujar la página dos veces seguidas y dar un error. Y si elegías leer las fechas como mes-día, no avisaba de las fechas que solo se pueden leer como día-mes.
 
-**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte el tuyo. Todavía no se prueba «en frío»; cuando se pruebe, lo que pase se anota ahí, tal cual.
+**El prompt corto** de [PROMPT.md](PROMPT.md) es otra cosa: es el pedido que pegarías tú en Claude, ChatGPT o Gemini para armarte el tuyo. Lo que pasó al probarlo «en frío» está anotado ahí, tal cual.
 
 ## Cómo revisar que está bien
 
