@@ -39,6 +39,8 @@ El 11 de diciembre de 2026 pegué el pedido de arriba, tal cual, en Claude Code 
 - Contestó en inglés, aunque el pedido iba en español. La página sí quedó en español.
 - Avisó que nunca la había abierto en un navegador.
 
+Lo corrí dos veces ese día. Esta es la segunda: la primera la detuve antes de que terminara, por un problema de mi script al guardar la respuesta.
+
 **Qué pasó al usarla** (en Chrome, con clics y archivos simulados por un script):
 
 - **Con su propio botón de ejemplo, funcionó.** Mostró lo que prometió: 9 hallazgos para sus 8 errores puestos a propósito, cada uno en la celda que dijo.
@@ -51,7 +53,7 @@ El 11 de diciembre de 2026 pegué el pedido de arriba, tal cual, en Claude Code 
   - el #¡DIV/0!;
   - el supuesto que nadie usa.
 - **No vio que el «Total gastos» de la hoja Resumen (131.000.000) no calza con el de la hoja Gastos (133.450.340).** Esa fila del Resumen trae dos números, el total y el porcentaje, y su revisión solo compara las filas que traen uno.
-- **Marcó como error 3 fórmulas que están bien, con prioridad alta y arriba de la lista.** Desde julio, el precio de la mantención lleva un reajuste que está en los supuestos. La página propuso volver a la fórmula de junio: si le haces caso, el ingreso de julio baja de 8.528.400 a 8.280.000, y lo mismo pasa en agosto y septiembre. Además decía que el resto de la fila sigue la fórmula antigua, y no es así.
+- **Marcó como error 3 fórmulas que están bien, con prioridad alta y arriba de la lista.** Desde julio, el precio de la mantención lleva un reajuste que está en los supuestos. La página propuso volver a la fórmula de junio: si le haces caso, el ingreso por mantención de julio baja de 8.528.400 a 8.280.000, y lo mismo pasa en agosto y septiembre. Además decía que el resto de la fila sigue la fórmula antigua, y no es así.
 - **Esta carpeta, con el mismo archivo, marca los 8 errores y nada más.**
 - **Con un CSV**, avisó que no sirve porque no guarda fórmulas.
 - **No modificó el archivo**: tiene el mismo hash antes y después. **«Descargar hallazgos»** generó el CSV.

@@ -27,7 +27,7 @@ El 11 de diciembre de 2026 pegué el pedido de arriba, tal cual, en Claude Code 
 
 **Qué entregó.** Una sola respuesta, después de 23 minutos: un archivo HTML completo que no carga nada de internet y lee los .xlsx sin librerías externas. En la primera línea avisó que no lo había abierto en un navegador y que solo había revisado a mano los casos pedidos. Guardé el archivo sin cambiarle nada.
 
-La primera vez que lo corrí, ese mismo día, la respuesta llegó en dos partes que había que unir a mano. No guardé la primera parte, así que lo corrí de nuevo.
+Lo corrí dos veces ese día. Esta es la segunda: la primera la descarté por un problema de mi script al guardar la respuesta.
 
 **Qué pasó al usarla** (en Chrome, con clics y archivos simulados por un script):
 
@@ -38,7 +38,7 @@ La primera vez que lo corrí, ese mismo día, la respuesta llegó en dos partes 
 - **No reconoce las filas de totales, aunque el pedido lo pide.**
   - En los dos ejemplos no las sumó, pero solo porque no traen fecha: las avisó como «fecha que no se pudo leer».
   - Probé con un archivo chico: 3 ventas por 3.500, más un subtotal y un total con fecha. Dio 7.000 sin avisar y puso «Total» en el ranking de productos. Esta carpeta da 3.500 y avisa que ignoró 3 filas de totales.
-  - La causa: la regla que debía reconocer «total» y «subtotal» solo reconoce la palabra «totales».
+  - La causa: la regla reconoce «totales» y «subtotales», pero no «total» ni «subtotal» en singular.
 - **No avisa del vendedor vacío** (131 filas), que el pedido corto no pedía.
 - **Ticket promedio y «últimos 3 meses».** No se calculan igual que aquí, pero los dos cálculos están bien con su propia definición:
   - El ticket allá es por línea y aquí por documento.
