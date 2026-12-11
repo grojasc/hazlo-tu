@@ -1,0 +1,13 @@
+﻿Proveedor A · cotización de ejemplo (datos inventados);;;;;
+Código;Descripción;Cantidad;Unidad;Precio unit. neto;Total neto
+OF-01;Resma papel carta 75 g;20;resma;$ 3.490;$ 69.800
+OF-02;Lápiz pasta azul;5;caja de 12;$ 2.990;$ 14.950
+OF-03;Archivador palanca oficio;15;unidad;$ 1.890;$ 28.350
+OF-04;Cinta de embalaje transparente 48 mm;24;rollo;$ 990;$ 23.760
+OF-05;Corchetera de escritorio;4;unidad;$ 6.490;$ 25.960
+FE-01;Guantes de nitrilo talla M (caja 100);10;caja;$ 5.990;$ 59.900
+FE-02;Huincha de medir 5 m;6;unidad;$ 3.290;$ 19.740
+FE-03;Tornillo autoperforante 8x1 pulg (caja 100);5;caja;$ 4.150;$ 20.750
+;;;;Neto;$ 263.210
+;;;;IVA 19 %;$ 50.010
+;;;;Total;$ 313.220

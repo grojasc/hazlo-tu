@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparador de cotizaciones · Hazlo tú</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Compara 2 o 3 cotizaciones en Excel o CSV, lado a lado. Corre en tu navegador: los archivos no salen de tu computador.">
+<style>
+:root{
+  --bg:#F4F7F7;--card:#FFFFFF;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;
+  --teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;--grad:linear-gradient(90deg,#0D9488 0%,#2563EB 100%);
+  --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;
+  --win:#047857;--winbg:#ECFDF5;--drop:#CCFBF1;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--tealbg:#0D2A2A;--teal2:#5EEAD4;
+    --hi:#FCA5A5;--hibg:#2A1416;--md:#FCD34D;--mdbg:#2A2010;--lo:#CBD5E1;--lobg:#16242A;--win:#6EE7B7;--winbg:#0B2A22;--drop:#134E4A}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal2)}
+.kicker a{color:inherit;text-decoration:none}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.03em;margin-top:8px;max-width:820px}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);margin-top:12px;max-width:700px}
+.priv{display:flex;gap:10px;align-items:flex-start;margin-top:16px;background:var(--tealbg);border:1px solid var(--teal);border-radius:12px;padding:12px 14px;font-size:15px;max-width:700px}
+.priv b{color:var(--teal2)}
+.drop{margin-top:24px;border:2px dashed var(--teal);border-radius:18px;background:var(--card);padding:26px 20px;text-align:center;transition:background .15s}
+.drop.over{background:var(--drop)}
+.drop p{font-size:18px;font-weight:700}
+.drop small{display:block;color:var(--mut);margin-top:4px;font-size:14px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button,.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;display:inline-block}
+button.pri,.btn.pri{background:#0F766E;border-color:#0F766E;color:#fff}
+button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.drop p.descargas{margin-top:12px;font-size:14px;font-weight:400;color:var(--mut)}
+.descargas a{color:var(--teal2);font-weight:700}
+input[type=file]{display:none}
+select,input[type=text],input[type=number]{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-width:0}
+.hidden{display:none !important}
+.err{margin-top:14px;color:var(--hi);font-weight:700}
+.demo-nota{margin-top:14px;font-size:14px;font-weight:700;color:var(--md);background:var(--mdbg);border-radius:10px;padding:8px 12px;display:inline-block}
+h2{font-size:22px;letter-spacing:-.01em;margin:34px 0 12px}
+h2 small{font-weight:600;color:var(--mut);font-size:15px}
+/* archivos */
+.archivos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.arch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.arch .top{display:flex;gap:8px;align-items:center}
+.arch .top input{font-weight:800;font-size:16px}
+.arch .top button{padding:6px 10px;font-size:13px;flex:none}
+.arch .meta{font-size:13px;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
+.arch details{margin-top:8px}
+.arch summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--teal2)}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:10px}
+.map label{display:block;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.map .falta select{border-color:var(--hi)}
+.arch .nota{font-size:13px;color:var(--mut);margin-top:8px}
+/* avisos y totales */
+.avisos{display:flex;flex-direction:column;gap:8px}
+.aviso{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--md);border-radius:12px;padding:10px 14px;font-size:15px}
+.aviso.alta{border-left-color:var(--hi)}
+.aviso label{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700;font-size:14px;cursor:pointer}
+.aviso input{width:18px;height:18px;accent-color:var(--teal)}
+.totales{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.tot.win{border:2px solid var(--win);background:var(--winbg)}
+.tot .n{font-size:14px;font-weight:800;color:var(--mut)}
+.tot .v{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.tot .d{font-size:14px;font-weight:700;margin-top:2px}
+.tot.win .d{color:var(--win)}
+.tot .c{font-size:12px;color:var(--mut);margin-top:4px}
+.explica{margin-top:10px;font-size:14px;color:var(--mut);max-width:820px}
+.explica b{color:var(--ink)}
+.ojo{margin-top:8px;font-size:14px;background:var(--mdbg);color:var(--ink);border-radius:10px;padding:8px 12px;max-width:820px}
+.ojo b{color:var(--md)}
+/* tabla */
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+th.it,td.it{position:sticky;left:0;background:var(--card);min-width:200px;max-width:280px;z-index:1}
+td.it b{display:block;font-size:14px;line-height:1.3}
+td.it small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+td.pr{min-width:150px;white-space:nowrap}
+td.pr .p{display:block;font-size:16px;font-weight:800}
+td.pr .x{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;margin-top:3px;background:var(--lobg);color:var(--lo)}
+td.pr.win{background:var(--winbg)}
+td.pr.win .x{background:var(--win);color:#fff}
+td.pr.nc .p{color:var(--mut)}
+td.pr small{display:block;font-size:12px;color:var(--mut);margin-top:3px;white-space:normal}
+td.pr .tag{font-size:11px;font-weight:800;color:var(--md)}
+td.vacia{color:var(--mut);font-size:13px}
+tr.al td{border-top:0;padding-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;font-size:13px;line-height:1.35;border-radius:10px;padding:5px 10px;background:var(--lobg);color:var(--ink)}
+.chip.alta{background:var(--hibg)}
+.chip.alta b{color:var(--hi)}
+.chip.media{background:var(--mdbg)}
+.chip.media b{color:var(--md)}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+details.reglas{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:15px}
+details.reglas summary{cursor:pointer;font-weight:800}
+details.reglas h3{font-size:16px;margin-top:14px}
+details.reglas ul{margin:6px 0 0 20px}
+details.reglas li{margin-top:4px}
+details.reglas code{font:13px ui-monospace,Consolas,monospace;background:var(--lobg);border-radius:6px;padding:1px 5px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer a{color:var(--teal2);font-weight:700}
+@media (max-width:600px){
+  .wrap{padding:20px 12px 44px}
+  h2 small{display:block;margin-top:2px}
+  .tot .v{font-size:22px}
+  /* en el celular, cada ítem es una tarjeta */
+  .tw{overflow:visible;background:transparent;border:0;border-radius:0}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tbody{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden}
+  td{border-top:1px solid var(--line);padding:9px 14px}
+  td.it{position:static;min-width:0;max-width:none;border-top:0;padding-top:12px}
+  td.it b{font-size:16px}
+  td.pr,td.vacia{min-width:0;white-space:normal}
+  td.pr::before,td.vacia::before{content:attr(data-p);display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  td.pr .p{display:inline-block;margin-right:8px}
+  tr.al td{border-top:0;padding:4px 14px 12px}
+}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#ccc;--teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA;
+    --hi:#B91C1C;--hibg:#FEF2F2;--md:#B45309;--mdbg:#FFFBEB;--lo:#475569;--lobg:#F1F5F9;--win:#047857;--winbg:#ECFDF5}
+  body{font-size:11px}
+  .wrap{max-width:none;padding:0}
+  .priv,.drop,.acciones,.arch details,.arch .top button,details.reglas,footer,.aviso label,.lead{display:none !important}
+  h1{font-size:22px}
+  h1 em{background:none;color:var(--teal2)}
+  h2{font-size:15px;margin:14px 0 6px;break-after:avoid}
+  .arch .top input{border:0;padding:0}
+  .tw{overflow:visible;border:0}
+  table{font-size:10px}
+  th.it,td.it{position:static;min-width:0;max-width:none}
+  td.pr{min-width:0}
+  tr{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="kicker"><a href="../">Hazlo tú</a> · 02</span>
+  <h1>Comparador de cotizaciones: <em>2 o 3 proveedores, lado a lado.</em></h1>
+  <p class="lead">Cada proveedor manda su Excel con columnas distintas. Arrástralos aquí: junto los mismos ítems, destaco el precio más bajo y te aviso de lo que no se puede comparar directo (IVA, unidades, ítems que faltan).</p>
+  <div class="priv">🔒 <span><b>Tus archivos no salen de tu computador.</b> Todo se calcula en este navegador: no hay servidor, no se guarda nada y no se envía a ninguna IA.</span></div>
+
+  <div class="drop" id="drop">
+    <p>Arrastra aquí 2 o 3 cotizaciones</p>
+    <small>Excel (.xlsx, .xls) o CSV · una por proveedor · puedes arrastrarlas juntas o de a una</small>
+    <div class="btns">
+      <label class="btn pri" for="file" tabindex="0" id="pick">Elegir archivos</label>
+      <button id="demo" type="button">Probar con ejemplo</button>
+    </div>
+    <p class="descargas">Ejemplos (datos inventados): <a href="ejemplo-proveedor-a.csv" download>Proveedor A</a> · <a href="ejemplo-proveedor-b.csv" download>Proveedor B</a> · <a href="ejemplo-proveedor-c.csv" download>Proveedor C</a></p>
+    <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls,.xlsm" multiple>
+    <div class="err hidden" id="err"></div>
+  </div>
+
+  <section id="secArchivos" class="hidden">
+    <h2>Las cotizaciones <small>· revisa que tomé bien las columnas</small></h2>
+    <p class="demo-nota hidden" id="demoNota">Estás viendo datos de ejemplo, inventados.</p>
+    <div class="archivos" id="archivos"></div>
+  </section>
+
+  <section id="res" class="hidden">
+    <h2>Resultado</h2>
+    <div class="avisos" id="avisos"></div>
+
+    <h2>Total por proveedor <small id="totSub"></small></h2>
+    <div class="totales" id="totales"></div>
+    <p class="explica" id="totExplica"></p>
+    <div id="totOjo"></div>
+
+    <h2>Ítem por ítem <small>· precio unitario</small></h2>
+    <div class="tw"><table id="tabla"></table></div>
+    <div class="acciones">
+      <button class="pri" id="csv" type="button">Descargar CSV</button>
+      <button id="imprimir" type="button">Imprimir</button>
+    </div>
+  </section>
+
+  <details class="reglas">
+    <summary>Cómo leo los números y cómo junto los ítems</summary>
+    <h3>Números</h3>
+    <ul>
+      <li>Quito <code>$</code>, <code>US$</code>, <code>CLP</code>, <code>UF</code>, <code>€</code> y los espacios.</li>
+      <li>Si hay punto y coma, el que va al final separa los decimales: <code>1.234,5</code> y <code>1,234.50</code> son mil doscientos treinta y cuatro y medio.</li>
+      <li>Si el mismo signo se repite, separa miles: <code>1.234.567</code>.</li>
+      <li><code>12.990</code> o <code>12,990</code> solos son ambiguos. Miro el resto de la columna: si en otra celda la coma separa miles (como <code>3,350.00</code>), leo <code>12,990</code> como doce mil novecientos noventa. Si no hay pistas, uso la forma chilena: el punto separa miles y la coma, decimales. Puedes cambiarlo en «Números».</li>
+      <li>Sin signos: <code>12990</code> es un entero. Vacío, <code>-</code> o texto como «sin stock» quedan sin precio (no en 0).</li>
+    </ul>
+    <h3>Ítems</h3>
+    <ul>
+      <li>Primero por código, si los dos archivos lo traen y es igual.</li>
+      <li>Si no, por la descripción en minúsculas, sin tildes, sin signos y sin espacios dobles: «LÁPIZ PASTA AZUL» y «Lápiz pasta azul» son el mismo.</li>
+      <li>Si la descripción solo se parece (60 % de las palabras en común o más), los junto y lo marco <b>Revisar</b>. Medidas o tallas distintas (48 mm y 24 mm, talla M y L) nunca se juntan.</li>
+      <li>Lo que no calza queda como «solo lo cotizó…» o «falta en…».</li>
+    </ul>
+    <h3>Comparación</h3>
+    <ul>
+      <li>El más bajo se calcula solo entre precios comparables: misma moneda, misma unidad y misma base (neto o con IVA). Lo que no se compara, lo digo en la fila.</li>
+      <li>Si un archivo dice «c/IVA» o «IVA incluido» y otro dice «neto», paso a neto los primeros dividiendo por 1,19 (IVA de Chile). Lo puedes apagar.</li>
+      <li>El total de cada proveedor suma solo los ítems que cotizaron todos, con precio. Si falta el total de una línea, uso cantidad × precio.</li>
+      <li>No convierto monedas, no leo PDF y no considero descuentos, despacho, plazos ni condiciones de pago.</li>
+    </ul>
+  </details>
+
+  <footer>
+    Hecho por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/" target="_blank" rel="noopener">Gonzalo Rojas Chacón</a> · Serie «<a href="../">Hazlo tú</a>»: herramientas chicas que puedes usar o construir.<br>
+    Código abierto y el prompt para armarte el tuyo: <a href="https://github.com/grojasc/hazlo-tu/tree/main/cotizaciones" target="_blank" rel="noopener">github.com/grojasc/hazlo-tu</a> · Revisa siempre contra los archivos originales antes de decidir.
+  </footer>
+</main>
+
+<script src="comparar.js"></script>
+<script src="ejemplo.js"></script>
+<script>
+'use strict';
+const C = window.Comparar;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MAX = 3;
+let archivos = [];   // { archivo, nombre, filas, hojas, hoja, opciones, cot }
+let aNeto = true;
+let esDemo = false;
+
+// ------------------------------------------------------------------ lectura de archivos
+function decodificar(buf) {   // Excel en Windows guarda CSV en Windows-1252: si no es UTF-8 válido, se lee así
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+
+let XLSXlib = null;
+function cargarXLSX() {
+  if (XLSXlib) return Promise.resolve(XLSXlib);
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = () => { XLSXlib = window.XLSX; ok(XLSXlib); };
+    s.onerror = () => mal(new Error('No pude cargar el lector de Excel (¿sin internet?). Guarda la planilla como CSV y vuelve a intentarlo.'));
+    document.head.appendChild(s);
+  });
+}
+
+async function leerArchivo(file) {
+  if (/\.(xlsx|xls|xlsm)$/i.test(file.name)) {
+    const X = await cargarXLSX();
+    const libro = X.read(await file.arrayBuffer(), { type: 'array' });
+    const hojas = {};
+    libro.SheetNames.forEach(n => { hojas[n] = X.utils.sheet_to_json(libro.Sheets[n], { header: 1, raw: true, defval: null, blankrows: true }); });
+    // la primera hoja que tenga ítems (a veces la primera es una portada)
+    const hoja = libro.SheetNames.find(n => C.leerCotizacion(hojas[n]).items.length) || libro.SheetNames[0];
+    return { hojas, hoja, filas: hojas[hoja] };
+  }
+  return { hojas: null, hoja: null, filas: C.parsearCSV(decodificar(await file.arrayBuffer())) };
+}
+
+function nombreDesdeArchivo(n) {
+  const m = n.match(/proveedor[\s_-]*([a-z0-9]+)/i);
+  if (m) return `Proveedor ${m[1].length === 1 ? m[1].toUpperCase() : m[1]}`;
+  return n.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'Proveedor';
+}
+
+async function agregar(files, demo = false) {
+  ocultarError();
+  if (!demo && esDemo) { archivos = []; esDemo = false; }
+  const lista = [...files];
+  const libres = MAX - archivos.length;
+  if (lista.length > libres) mostrarError(`Comparo hasta ${MAX} cotizaciones a la vez. ${libres > 0 ? `Tomé las primeras ${libres}.` : 'Quita una para agregar otra.'}`);
+  for (const file of lista.slice(0, Math.max(0, libres))) {
+    try {
+      const leido = await leerArchivo(file);
+      archivos.push({ archivo: file.name, nombre: nombreDesdeArchivo(file.name), ...leido, opciones: {} });
+    } catch (e) { mostrarError(`${file.name}: ${e.message || e}`); }
+  }
+  esDemo = demo;
+  actualizar();
+}
+
+async function cargarEjemplo(desplazar) {
+  archivos = [];
+  const textos = await Promise.all(['a', 'b', 'c'].map(async l => {
+    try { const r = await fetch(`ejemplo-proveedor-${l}.csv`); if (!r.ok) throw 0; return await r.text(); }
+    catch { return window.EJEMPLO_COTIZACIONES[l]; }      // abierta sin servidor: uso la copia incluida
+  }));
+  await agregar(textos.map((t, i) => new File([t], `ejemplo-proveedor-${'abc'[i]}.csv`, { type: 'text/csv' })), true);
+  if (desplazar) $('#secArchivos').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ------------------------------------------------------------------ procesar y pintar
+function procesar(a) {
+  a.cot = C.leerCotizacion(a.filas, { ...a.opciones, nombre: a.nombre });
+}
+
+function actualizar() {
+  archivos.forEach(procesar);
+  pintarArchivos();
+  $('#secArchivos').classList.toggle('hidden', !archivos.length);
+  $('#demoNota').classList.toggle('hidden', !esDemo);
+  if (archivos.length >= 2) pintarResultado();
+  else $('#res').classList.add('hidden');
+}
+
+const fmtM = (n, cot) => C.formatoMonto(n, (cot && cot.monedas && cot.monedas[0]) || 'CLP');
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+function pintarArchivos() {
+  $('#archivos').innerHTML = archivos.map((a, i) => {
+    const c = a.cot;
+    const opcionesCol = sel => `<option value="-1">(no tiene)</option>` + c.encabezados.map((h, j) => `<option value="${j}"${sel === j ? ' selected' : ''}>${esc(h || `Columna ${j + 1}`)}</option>`).join('');
+    const campos = C.CAMPOS.map(k => {
+      const falta = (k === 'descripcion' || k === 'precio') && c.mapeo[k] < 0;
+      return `<div class="${falta ? 'falta' : ''}"><label for="m${i}${k}">${C.NOMBRE_CAMPO[k]}</label><select id="m${i}${k}" data-i="${i}" data-campo="${k}">${opcionesCol(c.mapeo[k])}</select></div>`;
+    }).join('');
+    const totalesIgn = c.ignoradas.filter(x => x.motivo === 'total').length;
+    const sinDesc = c.ignoradas.filter(x => x.motivo !== 'total').length;
+    const supuesto = Object.values(c.formatoSupuesto).some(Boolean);
+    const ej = c.items.find(x => x.precioTexto && x.precio !== null);
+    const formatoTxt = c.formatos.precio === 'us' ? '1,234.50' : '1.234,5';
+    const hojas = a.hojas && Object.keys(a.hojas).length > 1
+      ? `<div><label for="h${i}">Hoja</label><select id="h${i}" data-i="${i}" data-hoja="1">${Object.keys(a.hojas).map(n => `<option${n === a.hoja ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : '';
+    return `<article class="arch">
+      <div class="top"><input type="text" value="${esc(a.nombre)}" data-i="${i}" data-nombre="1" aria-label="Nombre del proveedor"><button type="button" data-quitar="${i}" aria-label="Quitar ${esc(a.nombre)}">Quitar</button></div>
+      <div class="meta">${esc(a.archivo)}${a.hoja ? ` · hoja «${esc(a.hoja)}»` : ''} · ${plural(c.items.length, 'ítem', 'ítems')}${totalesIgn ? ` · ignoré ${plural(totalesIgn, 'fila', 'filas')} de totales` : ''}${sinDesc ? ` · ${plural(sinDesc, 'fila', 'filas')} sin descripción` : ''}</div>
+      <details${matchMedia('(min-width: 700px)').matches ? ' open' : ''}><summary>Columnas que tomé</summary>
+        <div class="map">${campos}
+          <div><label for="e${i}">Encabezado en la fila</label><input type="number" id="e${i}" min="1" max="${a.filas.length}" value="${c.filaEncabezado + 1}" data-i="${i}" data-enc="1"></div>
+          <div><label for="f${i}">Números</label><select id="f${i}" data-i="${i}" data-formato="1">
+            <option value="auto"${!a.opciones.formato || a.opciones.formato === 'auto' ? ' selected' : ''}>Auto (${formatoTxt})</option>
+            <option value="cl"${a.opciones.formato === 'cl' ? ' selected' : ''}>1.234,5 (Chile)</option>
+            <option value="us"${a.opciones.formato === 'us' ? ' selected' : ''}>1,234.50</option></select></div>
+          <div><label for="b${i}">Precios</label><select id="b${i}" data-i="${i}" data-base="1">
+            <option value="auto"${a.opciones.base === undefined || a.opciones.base === 'auto' ? ' selected' : ''}>Auto (${c.baseDetectada || 'no dice'})</option>
+            <option value="neto"${a.opciones.base === 'neto' ? ' selected' : ''}>Netos</option>
+            <option value="con IVA"${a.opciones.base === 'con IVA' ? ' selected' : ''}>Con IVA</option>
+            <option value=""${a.opciones.base === '' ? ' selected' : ''}>No dice</option></select></div>
+          ${hojas}
+        </div>
+        ${supuesto && ej ? `<p class="nota">Números como «${esc(ej.precioTexto)}» se pueden leer de dos formas. Los leí a la chilena, con punto de miles: ${esc(ej.precioTexto)} = ${esc(String(ej.precio))}. Si no corresponde, cambia «Números».</p>` : ''}
+      </details>
+    </article>`;
+  }).join('');
+}
+
+function celdaPrecio(c, cot, res, nombre) {
+  if (!c) return `<td class="pr vacia" data-p="${esc(nombre)}">No lo cotizó</td>`;
+  const clases = ['pr'];
+  if (c.masBajo) clases.push('win');
+  if (!c.comparable) clases.push('nc');
+  let marca = '';
+  if (c.masBajo) marca = '<span class="x">Más bajo</span>';
+  else if (c.comparable) marca = `<span class="x">${C.formatoPorcentaje(c.diferencia)}</span>`;
+  else marca = '<span class="x">No comparado</span>';
+  const precio = c.precioComparado === null ? 'Sin precio' : fmtM(c.precioComparado, cot);
+  const detalle = [];
+  detalle.push(`${c.cantidad !== null ? C.formatoCantidad(c.cantidad) + ' ' : ''}${esc(c.unidad || '')}`.trim());
+  if (c.totalLinea !== null) detalle.push(`total ${fmtM(c.totalLinea, cot)}${c.totalCalculado ? ' (calc.)' : ''}`);
+  let extra = '';
+  if (c.convertido) extra += `<small><span class="tag">NETO CALCULADO</span> ${esc(fmtM(c.precioOriginal, cot))} con IVA ÷ ${String(1 + res.iva).replace('.', ',')}</small>`;
+  if (c.precioCalculado) extra += '<small><span class="tag">CALCULADO</span> total ÷ cantidad</small>';
+  return `<td class="${clases.join(' ')}" data-p="${esc(nombre)}"><span class="p">${precio}</span>${marca}<small>${detalle.filter(Boolean).join(' · ')}</small>${extra}</td>`;
+}
+
+const ETIQUETA = C.ETIQUETA_ALERTA;
+
+function pintarResultado() {
+  const cots = archivos.map(a => a.cot);
+  const res = C.comparar(cots, { aNeto });
+  window.__resultado = res;
+
+  // avisos generales
+  const hayConIva = cots.some(c => c.base === 'con IVA');
+  $('#avisos').innerHTML = res.avisos.map(a => `<div class="aviso ${a.nivel}">${esc(a.texto)}${a.tipo === 'base' ? `<label><input type="checkbox" id="neto"${aNeto ? ' checked' : ''}> Comparar en neto (dividir por 1,19 los precios con IVA)</label>` : ''}</div>`).join('')
+    || '<div class="aviso">Todas las cotizaciones vienen en la misma base y moneda, por lo que leo.</div>';
+  const chk = $('#neto'); if (chk) chk.addEventListener('change', e => { aNeto = e.target.checked; pintarResultado(); });
+
+  // totales
+  $('#totSub').textContent = `· ${plural(res.comunes, 'ítem que cotizaron', 'ítems que cotizaron')} todos`;
+  $('#totales').innerHTML = res.totales.map((t, p) => `<div class="tot${t.masBajo ? ' win' : ''}">
+      <div class="n">${esc(t.nombre)}</div>
+      <div class="v">${res.comunes ? fmtM(t.total, cots[p]) : '—'}</div>
+      <div class="d">${t.masBajo ? 'El más bajo' : t.diferencia !== null ? C.formatoPorcentaje(t.diferencia) + ' sobre el más bajo' : res.totalComparable ? '' : 'No comparado'}</div>
+      ${t.convertido ? '<div class="c">Neto calculado (venía con IVA)</div>' : t.base === 'neto' ? '<div class="c">Neto</div>' : !t.base ? '<div class="c">No dice si es neto</div>' : '<div class="c">Con IVA</div>'}
+    </div>`).join('');
+  const fuera = res.excluidas.map(f => {
+    const presentes = f.celdas.filter(Boolean).length;
+    const motivo = presentes === 1 && res.nombres.length > 1 ? [`solo lo cotizó ${res.nombres[f.celdas.findIndex(Boolean)]}`]
+      : f.celdas.map((c, p) => !c ? `no está en ${res.nombres[p]}` : !c.valido ? `${res.nombres[p]} sin precio` : null).filter(Boolean);
+    return `«${esc(f.descripcion)}» (${esc(motivo.join(' y '))})`;
+  });
+  $('#totExplica').innerHTML = res.comunes
+    ? `Para que los totales comparen lo mismo, <b>sumo solo los ${plural(res.comunes, 'ítem', 'ítems')} que cotizaron todos con precio</b>. ${fuera.length ? `Dejé fuera: ${fuera.join('; ')}.` : 'No dejé nada fuera.'} Cada línea suma su total (o cantidad × precio si no trae total).`
+    : 'No hay ítems que hayan cotizado todos con precio, así que no sumo totales.';
+  $('#totOjo').innerHTML = res.avisosTotal.map(a => `<p class="ojo"><b>Ojo:</b> ${esc(a)}</p>`).join('');
+
+  // tabla
+  const enc = `<thead><tr><th class="it">Ítem</th>${res.nombres.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>`;
+  const cuerpo = res.filas.map(f => {
+    const via = new Set(f.celdas.filter(Boolean).map(c => c.via));
+    const como = via.has('parecido') ? 'juntado por parecido'
+      : via.has('código') || via.has('descripción') ? 'calce por ' + ['código', 'descripción'].filter(v => via.has(v)).join(' y ') : '';
+    const fila = `<tr><td class="it"><b>${esc(f.descripcion)}</b><small>${[f.codigo, como].filter(Boolean).map(esc).join(' · ')}</small></td>${f.celdas.map((c, p) => celdaPrecio(c, cots[p], res, res.nombres[p])).join('')}</tr>`;
+    const alertas = f.alertas.length
+      ? `<tr class="al"><td colspan="${res.nombres.length + 1}"><div class="chips">${f.alertas.map(a => `<span class="chip ${a.nivel}"><b>${ETIQUETA[a.tipo] || 'Ojo'}:</b> ${esc(a.texto)}</span>`).join('')}</div></td></tr>` : '';
+    return `<tbody>${fila}${alertas}</tbody>`;
+  }).join('');
+  $('#tabla').innerHTML = enc + cuerpo;
+  $('#res').classList.remove('hidden');
+}
+
+function mostrarError(m) { const e = $('#err'); e.textContent = m; e.classList.remove('hidden'); }
+function ocultarError() { $('#err').classList.add('hidden'); }
+
+// ------------------------------------------------------------------ eventos
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) agregar(e.dataTransfer.files); });
+$('#file').addEventListener('change', e => { if (e.target.files.length) agregar(e.target.files); e.target.value = ''; });
+$('#pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#demo').addEventListener('click', () => cargarEjemplo(true));
+
+$('#archivos').addEventListener('change', e => {
+  const t = e.target, a = archivos[+t.dataset.i];
+  if (!a) return;
+  if (t.dataset.campo) a.opciones.mapeo = { ...a.cot.mapeo, [t.dataset.campo]: +t.value };
+  else if (t.dataset.enc) { const n = parseInt(t.value, 10); if (n >= 1 && n <= a.filas.length) { a.opciones.filaEncabezado = n - 1; a.opciones.mapeo = {}; } }
+  else if (t.dataset.formato) a.opciones.formato = t.value;
+  else if (t.dataset.base) a.opciones.base = t.value;
+  else if (t.dataset.hoja) { a.hoja = t.value; a.filas = a.hojas[t.value]; a.opciones = {}; }
+  else if (t.dataset.nombre) a.nombre = t.value.trim() || a.nombre;
+  actualizar();
+});
+$('#archivos').addEventListener('click', e => {
+  const b = e.target.closest('[data-quitar]');
+  if (!b) return;
+  archivos.splice(+b.dataset.quitar, 1);
+  if (!archivos.length) esDemo = false;
+  actualizar();
+});
+
+$('#csv').addEventListener('click', () => {
+  const res = window.__resultado; if (!res) return;
+  const blob = new Blob([C.aCSV(res)], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'comparacion-cotizaciones.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#imprimir').addEventListener('click', () => window.print());
+
+if (new URLSearchParams(location.search).get('demo') === '1') cargarEjemplo(false);
+</script>
+</body>
+</html>

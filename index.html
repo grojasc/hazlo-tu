@@ -4,21 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hazlo tú · Gonzalo Rojas Chacón</title>
-<meta name="description" content="Herramientas chicas que puedes usar o construir con una IA.">
+<meta name="description" content="Herramientas chicas, prompts y guías para usar la IA en el trabajo, sin programar.">
+<link rel="icon" href="data:,">
 <style>
-:root{--bg:#F4F7F7;--card:#fff;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;--teal:#0D9488;--teal2:#0F766E}
-@media (prefers-color-scheme: dark){:root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--teal2:#5EEAD4}}
+:root{--bg:#F4F7F7;--card:#fff;--ink:#0F172A;--mut:#475569;--line:#E2E8F0;--teal:#0D9488;--teal2:#0F766E;--tealbg:#F0FDFA}
+@media (prefers-color-scheme: dark){:root{--bg:#0A1418;--card:#111D22;--ink:#F1F5F9;--mut:#94A3B8;--line:#1F2F36;--teal2:#5EEAD4;--tealbg:#0D2A2A}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:40px 16px 56px}
 .k{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal2)}
 h1{font-size:clamp(32px,7vw,48px);letter-spacing:-.03em;line-height:1.05;margin-top:8px}
 p.lead{color:var(--mut);font-size:18px;margin-top:12px}
-a.card{display:block;margin-top:28px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:14px;padding:18px 20px;color:inherit;text-decoration:none}
+h2{font-size:22px;letter-spacing:-.01em;margin-top:40px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h2 small{font-size:14px;font-weight:600;color:var(--mut)}
+a.card{display:block;margin-top:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:14px;padding:16px 20px;color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--teal)}
+a.card:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
 a.card b{font-size:19px}
 a.card span{display:block;color:var(--mut);margin-top:4px}
+a.card .k{display:block;margin:0 0 2px;color:var(--teal2)}
+.pide{margin-top:40px;background:var(--tealbg);border:1px solid var(--teal);border-radius:14px;padding:16px 20px}
+.pide b{font-size:18px}
+.pide p{margin-top:4px}
+.pide a{color:var(--teal2);font-weight:800}
 footer{margin-top:40px;font-size:14px;color:var(--mut)}
+footer p+p{margin-top:6px}
 footer a{color:var(--teal2);font-weight:700}
 </style>
 </head>
@@ -26,9 +36,28 @@ footer a{color:var(--teal2);font-weight:700}
 <main class="wrap">
   <span class="k">Hazlo tú</span>
   <h1>Herramientas chicas que puedes usar o construir.</h1>
-  <p class="lead">Cada una trae la demo funcionando, el prompt para que una IA te arme la tuya y el código abierto.</p>
+  <p class="lead">La IA ya escribe el código; lo que falta es saber qué pedirle, cómo revisar lo que entrega y qué decidir con eso. Aquí dejo herramientas que corren en tu navegador, pedidos listos para copiar y guías cortas, sin programar.</p>
+
+  <h2 id="herramientas">Herramientas <small>demo, prompt para armarte la tuya y código abierto</small></h2>
   <a class="card" href="revisor/"><span class="k">01</span><b>Revisor de planillas</b><span>Marca lo que confundiría a una IA en tu Excel o CSV y arma un resumen sin tus datos. Corre en tu navegador.</span></a>
-  <footer>Por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/">Gonzalo Rojas Chacón</a> · Código: <a href="https://github.com/grojasc/hazlo-tu">github.com/grojasc/hazlo-tu</a></footer>
+  <a class="card" href="cotizaciones/"><span class="k">02</span><b>Comparador de cotizaciones</b><span>Pon 2 o 3 cotizaciones lado a lado aunque cada proveedor use columnas distintas. Avisa del IVA, las unidades y los ítems que faltan.</span></a>
+
+  <h2 id="prompts">Prompts <small>pedidos listos para copiar</small></h2>
+  <a class="card" href="prompts/cierre-de-anio.html"><b>5 pedidos a la IA para cerrar el año</b><span>El año en una tabla, lo que no se cerró, lo que se repitió, la versión para alguien de afuera y las prioridades de enero.</span></a>
+  <a class="card" href="prompts/presupuesto-2027.html"><b>Presupuesto 2027: 5 revisiones con IA antes de mandarlo</b><span>Supuestos, coherencia entre hojas, fórmulas, escenarios y qué cambia respecto de 2026.</span></a>
+
+  <h2 id="guias">Guías <small>cortas, para el trabajo de todos los días</small></h2>
+  <a class="card" href="guias/pidele-que-cite.html"><b>Rápida o que cite</b><span>Por qué pedirle a la IA que diga de dónde sacó cada cosa, 3 pedidos para que cite la nota, el correo o la celda, y cómo revisar en minutos.</span></a>
+
+  <div class="pide">
+    <b>¿Qué te armo la próxima semana?</b>
+    <p>Cuéntame qué tarea de tu semana quieres resolver: <a href="https://github.com/grojasc/hazlo-tu/issues/new?template=pide-una-herramienta.md">pídela en GitHub</a> o escríbeme en <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/">LinkedIn</a>. No pegues datos reales de tu trabajo: todo lo de aquí es público.</p>
+  </div>
+
+  <footer>
+    <p>Por <a href="https://www.linkedin.com/in/gonzalo-rojas-chac%C3%B3n-70104a96/">Gonzalo Rojas Chacón</a> · Código: <a href="https://github.com/grojasc/hazlo-tu">github.com/grojasc/hazlo-tu</a></p>
+    <p>Las herramientas corren en tu navegador: tus archivos no se suben a ningún servidor. Código con licencia MIT; textos de prompts y guías con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.</p>
+  </footer>
 </main>
 </body>
 </html>
